@@ -474,7 +474,7 @@
       grid.innerHTML = list.map(anime => {
         const isSaved = bookmarks.some(b => b.slug === anime.slug);
         const encoded = encodeURIComponent(JSON.stringify(anime));
-        const safeTitle = anime.title.replace(/'/g, "\\'");
+        const safeTitle = (anime.title || '').replace(/'/g, "\\'");
         return `
           <div class="anime-card">
             <div class="anime-poster-wrap" style="cursor:pointer;" onclick="openAnimeDetail('${anime.slug}', '${safeTitle}')">
@@ -505,9 +505,24 @@
       try {
         const res = await fetch('/api/anime?type=ongoing');
         const json = await res.json();
+        let list = Array.isArray(json.data) ? json.data : [];
 
-        if (json.success && Array.isArray(json.data) && json.data.length > 0) {
-          ongoingCache = json.data;
+        // Fallback otomatis di browser jika backend kosong
+        if (list.length === 0) {
+          const jikanRes = await fetch('https://api.jikan.moe/v4/seasons/now?limit=8');
+          const jikanJson = await jikanRes.json();
+          list = (jikanJson?.data || []).map((a) => ({
+            title: a.title,
+            slug: `mal-${a.mal_id}`,
+            poster: a.images?.jpg?.large_image_url || a.images?.jpg?.image_url || '',
+            episode: a.episodes ? `${a.episodes} Eps` : 'Ongoing',
+            releaseDay: a.broadcast?.day || 'Mingguan',
+            score: a.score || 'N/A'
+          }));
+        }
+
+        if (list.length > 0) {
+          ongoingCache = list;
           homeStatus.style.display = 'none';
           renderAnimeCards(ongoingCache.slice(0, 4), 'homeAnimeGrid');
         } else {
