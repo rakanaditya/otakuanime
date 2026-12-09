@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Katalog Anime — Rakan Aditya Otakuanime</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@500;700&family=Playfair+Display:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/indexhtml.css" />
+  <style>
+    .filter-tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .filter-btn {
+      background: #fff;
+      color: var(--ink-black);
+      border: 1.5px solid var(--ink-black);
+      box-shadow: 3px 3px 0 var(--ink-black);
+      padding: 9px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .filter-btn.active {
+      background: var(--jp-red);
+      color: #fff;
+      border-color: var(--ink-black);
+    }
+    .schedule-day-block {
+      margin-bottom: 36px;
+    }
+    .schedule-day-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 22px;
+      font-weight: 800;
+      margin-bottom: 14px;
+      padding-bottom: 6px;
+      border-bottom: 2px solid var(--ink-black);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <header>
+    <div class="nav-container">
+      <a class="brand" href="/">
+        <div class="brand-seal">蘭</div>
+        <span class="brand-name">Rakan Aditya</span>
+      </a>
+
+      <nav class="nav-links">
+        <a class="nav-item" href="/" style="text-decoration:none;">
+          <span class="jp">ホーム</span>
+          <span class="en">Home</span>
+        </a>
+        <a class="nav-item active" href="/anime" style="text-decoration:none;">
+          <span class="jp">アニメ</span>
+          <span class="en">Anime</span>
+        </a>
+        <a class="nav-item" href="/#bookmark" style="text-decoration:none;">
+          <span class="jp">しおり</span>
+          <span class="en">Bookmark</span>
+          <span class="bookmark-badge" id="bookmarkCount">0</span>
+        </a>
+      </nav>
+
+      <!-- DISCORD AUTH AREA -->
+      <div id="authContainer" class="auth-wrapper"></div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="section">
+      <div class="section-header">
+        <span class="jp-badge">アニメ一覧</span>
+        <h1 class="section-title">Katalog Otakuanime</h1>
+      </div>
+
+      <!-- FILTER KATEGORI: ONGOING / COMPLETED / JADWAL RELEASE -->
+      <div class="filter-tabs">
+        <button class="filter-btn active" id="btn-ongoing" onclick="switchCategory('ongoing')">
+          🔥 Sedang Tayang (Ongoing)
+        </button>
+        <button class="filter-btn" id="btn-completed" onclick="switchCategory('completed')">
+          ✅ Tamat (Completed)
+        </button>
+        <button class="filter-btn" id="btn-schedule" onclick="switchCategory('schedule')">
+          📅 Jadwal Release
+        </button>
+      </div>
+
+      <!-- SEARCH BAR -->
+      <form class="anime-toolbar" onsubmit="handleSearchAnime(event)">
+        <input type="text" id="searchAnimeInput" class="search-input" placeholder="Cari judul anime (contoh: One Piece, Frieren, Solo Leveling)..." />
+        <button type="submit" class="btn-primary">Cari Anime</button>
+        <button type="button" class="btn-outline" onclick="switchCategory('ongoing')">Reset</button>
+      </form>
+
+      <div id="catalogStatus" style="color: var(--ink-muted); font-size: 14px; margin-bottom: 18px;">
+        Memuat daftar anime otomatis...
+      </div>
+
+      <!-- CONTAINER ANIME GRID / JADWAL -->
+      <div id="catalogContainer"></div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-inner">
+      <div class="brand-seal" style="width:26px;height:26px;font-size:14px;">蘭</div>
+      <span>© 2026 Rakan Aditya Official · Dibuat dengan 心 (hati)</span>
+    </div>
+  </footer>
+
+  <!-- MODAL DETAIL ANIME (TOTAL EPS + SINOPSIS + STREAMING) -->
+  <div class="modal-backdrop" id="animeModal" onclick="if(event.target===this) closeAnimeModal()">
+    <div class="modal-box light">
+      <button class="modal-close" onclick="closeAnimeModal()">✕</button>
+      <div id="animeModalContent" style="padding: 24px;">Memuat detail anime...</div>
+    </div>
+  </div>
+
+  <script>
+    const DISCORD_CLIENT_ID = '1380868700688613416';
+    const REDIRECT_URI = `${window.location.origin}/api/callback`;
+
+    let currentUser = null;
+    let profileDataCache = null;
+    let showAllRoles = false;
+    let roleCurrentPage = 1;
+    const ROLES_PER_PAGE = 6;
+
+    let activeCategory = 'ongoing';
+    let currentListCache = [];
+    let bookmarks = JSON.parse(localStorage.getItem('rakan_anime_bookmarks') || '[]');
+
+    // ================= AUTH & PROFILE INFO =================
+    function initAuth() {
+      const saved = localStorage.getItem('rakan_discord_user');
+      if (saved) {
+        try { currentUser = JSON.parse(saved); } catch (_) {}
+      }
+      renderAuthUI();
+    }
+
+    function loginWithDiscord() {
+      window.location.href = `https://discord.com/api/oauth2/authorize?client_id=${DISCORD_CLIENT_ID}&redirect_uri=${encodeURIComponent(REDIRECT_URI)}&response_type=code&scope=identify&state=anime`;
+    }
+
+    function logoutDiscord() {
+      localStorage.removeItem('rakan_discord_user');
+      currentUser = null;
+      profileDataCache = null;
+      renderAuthUI();
+    }
+
+    function renderAuthUI() {
+      const container = document.getElementById('authContainer');
+      if (!currentUser) {
+        container.innerHTML = `
+          <button class="discord-btn" onclick="loginWithDiscord()">Login Discord</button>
+        `;
+        return;
+      }
+
+      const avatarUrl = currentUser.avatar
+        ? `https://cdn.discordapp.com/avatars/${currentUser.id}/${currentUser.avatar}.png?size=128`
+        : 'https://cdn.discordapp.com/embed/avatars/0.png';
+
+      container.innerHTML = `
+        <button class="user-avatar-trigger" onclick="toggleProfileDropdown(event)">
+          <img src="${avatarUrl}" alt="Avatar" />
+          <span>${currentUser.global_name || currentUser.username}</span>
+          <span class="user-caret">▼</span>
+        </button>
+        <div class="profile-dropdown" id="profileDropdown">
+          <div id="profileDropdownContent" style="padding: 20px; text-align: center; font-size: 12.5px; color: #b5bac1;">
+            Memuat Profile Info...
+          </div>
+        </div>
+      `;
+      loadProfileDropdownData(currentUser.id);
+    }
+
+    function toggleProfileDropdown(e) {
+      e.stopPropagation();
+      const dropdown = document.getElementById('profileDropdown');
+      if (dropdown) dropdown.classList.toggle('open');
+    }
+
+    document.addEventListener('click', (e) => {
+      const authBox = document.getElementById('authContainer');
+      const dropdown = document.getElementById('profileDropdown');
+      if (dropdown && authBox && !authBox.contains(e.target)) {
+        dropdown.classList.remove('open');
+      }
+    });
+
+    function toggleViewAllRoles(e) {
+      if (e) e.stopPropagation();
+      showAllRoles = !showAllRoles;
+      roleCurrentPage = 1;
+      renderRolesSection();
+    }
+
+    function changeRolePage(delta, e) {
+      if (e) e.stopPropagation();
+      if (!profileDataCache) return;
+      const totalPages = Math.max(1, Math.ceil((profileDataCache.roles || []).length / ROLES_PER_PAGE));
+      roleCurrentPage = Math.min(totalPages, Math.max(1, roleCurrentPage + delta));
+      renderRolesSection();
+    }
+
+    function renderRolesSection() {
+      const wrapper = document.getElementById('dcRolesContainer');
+      if (!wrapper || !profileDataCache) return;
+      const allRoles = profileDataCache.roles || [];
+      const totalRoles = allRoles.length;
+      let visibleRoles = showAllRoles
+        ? allRoles.slice((roleCurrentPage - 1) * ROLES_PER_PAGE, roleCurrentPage * ROLES_PER_PAGE)
+        : allRoles.slice(0, 5);
+
+      const totalPages = Math.max(1, Math.ceil(totalRoles / ROLES_PER_PAGE));
+      const paginationHtml = showAllRoles && totalPages > 1 ? `
+        <div class="dc-role-pagination">
+          <span>Halaman <strong>${roleCurrentPage}</strong> / ${totalPages}</span>
+          <div class="dc-page-btns">
+            <button type="button" class="dc-page-btn" onclick="changeRolePage(-1, event)" ${roleCurrentPage <= 1 ? 'disabled' : ''}>‹ Prev</button>
+            <button type="button" class="dc-page-btn" onclick="changeRolePage(1, event)" ${roleCurrentPage >= totalPages ? 'disabled' : ''}>Next ›</button>
+          </div>
+        </div>` : '';
+
+      wrapper.innerHTML = `
+        <div class="dc-roles-header">
+          <span class="dc-roles-label">Server Roles (${totalRoles})</span>
+          ${totalRoles > 5 ? `<button type="button" class="dc-view-all-btn" onclick="toggleViewAllRoles(event)">${showAllRoles ? 'Ringkas roles' : `View all roles (${totalRoles})`}</button>` : ''}
+        </div>
+        <div class="dc-roles">
+          ${visibleRoles.map(r => `<span class="dc-role-pill"><span class="dc-role-dot" style="background:${r.color};"></span>${r.name}</span>`).join('')}
+        </div>
+        ${paginationHtml}
+      `;
+    }
+
+    async function loadProfileDropdownData(userId) {
+      const box = document.getElementById('profileDropdownContent');
+      if (!box) return;
+      try {
+        const res = await fetch(`/api/callback?action=profile_card&userId=${encodeURIComponent(userId)}`);
+        const json = await res.json();
+        if (!json.success) throw new Error(json.error);
+        profileDataCache = json.profile;
+        const p = profileDataCache;
+        const voiceHours = Math.floor((p.stats.voiceSeconds || 0) / 3600);
+
+        box.style.padding = '0';
+        box.style.textAlign = 'left';
+        box.innerHTML = `
+          <div class="dc-banner" style="background-color:${p.accentColor}; ${p.bannerUrl ? `background-image:url('${p.bannerUrl}')` : ''}"></div>
+          <div class="dc-body">
+            <img class="dc-avatar" src="${p.avatarUrl}" alt="${p.displayName}" />
+            <div class="dc-name">${p.displayName}</div>
+            <div class="dc-username">@${p.username}</div>
+            <div id="dcRolesContainer"></div>
+            <div class="dc-stats-grid">
+              <div class="dc-stat-item"><span>Total Donasi</span><strong>Rp ${(p.stats.totalDonationRp || 0).toLocaleString('id-ID')}</strong></div>
+              <div class="dc-stat-item"><span>Server Boost</span><strong>${p.stats.boostCount || 0}x</strong></div>
+              <div class="dc-stat-item"><span>Voice Aktif</span><strong>${voiceHours} Jam</strong></div>
+              <div class="dc-stat-item"><span>Total Pesan</span><strong>${(p.stats.messageCount || 0).toLocaleString('id-ID')}</strong></div>
+            </div>
+            <button onclick="logoutDiscord()" class="btn-logout">Logout Discord</button>
+          </div>
+        `;
+        renderRolesSection();
+      } catch (_) {}
+    }
+
+    // ================= ANIME CATALOG LOGIC =================
+    function updateBookmarkBadge() {
+      document.getElementById('bookmarkCount').textContent = bookmarks.length;
+    }
+
+    function toggleBookmark(encodedAnime) {
+      const anime = JSON.parse(decodeURIComponent(encodedAnime));
+      const idx = bookmarks.findIndex(b => b.slug === anime.slug);
+      if (idx >= 0) bookmarks.splice(idx, 1);
+      else bookmarks.push(anime);
+
+      localStorage.setItem('rakan_anime_bookmarks', JSON.stringify(bookmarks));
+      updateBookmarkBadge();
+      if (activeCategory !== 'schedule') {
+        renderAnimeGrid(currentListCache);
+      }
+    }
+
+    function createAnimeCardHtml(anime) {
+      const isSaved = bookmarks.some(b => b.slug === anime.slug);
+      const encoded = encodeURIComponent(JSON.stringify(anime));
+      const safeTitle = anime.title.replace(/'/g, "\\'");
+
+      return `
+        <div class="anime-card">
+          <div class="anime-poster-wrap" style="cursor:pointer;" onclick="openAnimeDetail('${anime.slug}', '${safeTitle}')" title="Klik untuk melihat Total Eps & Sinopsis">
+            <img src="${anime.poster || 'https://placehold.co/300x400?text=Anime'}" alt="${anime.title}" loading="lazy" />
+            <span class="anime-ep-tag">${anime.episode}</span>
+            <button class="anime-bm-btn ${isSaved ? 'saved' : ''}" onclick="event.stopPropagation(); toggleBookmark('${encoded}')" title="Simpan Bookmark">
+              ${isSaved ? '★' : '☆'}
+            </button>
+          </div>
+          <div class="anime-body">
+            <div>
+              <div class="anime-title" style="cursor:pointer;" onclick="openAnimeDetail('${anime.slug}', '${safeTitle}')">${anime.title}</div>
+              <div class="anime-meta">${anime.releaseDay} • ⭐ ${anime.score}</div>
+            </div>
+            <button class="btn-outline" style="width:100%;padding:8px;font-size:12px;" onclick="openAnimeDetail('${anime.slug}', '${safeTitle}')">
+              Total Eps & Sinopsis
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAnimeGrid(list) {
+      const container = document.getElementById('catalogContainer');
+      container.innerHTML = `<div class="anime-grid">${list.map(createAnimeCardHtml).join('')}</div>`;
+    }
+
+    async function switchCategory(category) {
+      activeCategory = category;
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      const activeBtn = document.getElementById(`btn-${category}`);
+      if (activeBtn) activeBtn.classList.add('active');
+
+      const statusEl = document.getElementById('catalogStatus');
+      const container = document.getElementById('catalogContainer');
+      statusEl.textContent = 'Memuat data anime...';
+      container.innerHTML = '';
+
+      try {
+        const res = await fetch(`/api/anime?type=${encodeURIComponent(category)}`);
+        const json = await res.json();
+
+        if (!json.success) throw new Error('Gagal memuat data');
+
+        if (category === 'schedule') {
+          const days = json.data || [];
+          statusEl.textContent = 'Jadwal rilis anime mingguan (Klik gambar untuk Total Eps & Sinopsis):';
+          container.innerHTML = days.map(d => `
+            <div class="schedule-day-block">
+              <div class="schedule-day-title">
+                <span class="jp-badge">曜日</span> ${d.day}
+              </div>
+              <div class="anime-grid">
+                ${(d.animeList || []).map(createAnimeCardHtml).join('')}
+              </div>
+            </div>
+          `).join('');
+        } else {
+          currentListCache = json.data || [];
+          const label = category === 'ongoing' ? 'sedang tayang (Ongoing)' : 'tamat (Completed)';
+          statusEl.textContent = `Menampilkan ${currentListCache.length} anime ${label} — klik gambar untuk melihat Total Eps & Sinopsis:`;
+          renderAnimeGrid(currentListCache);
+        }
+      } catch (err) {
+        statusEl.textContent = 'Gagal memuat data anime. Silakan coba muat ulang.';
+      }
+    }
+
+    async function handleSearchAnime(e) {
+      e.preventDefault();
+      const q = document.getElementById('searchAnimeInput').value.trim();
+      if (!q) return switchCategory('ongoing');
+
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      const statusEl = document.getElementById('catalogStatus');
+      statusEl.textContent = `Mencari "${q}"...`;
+
+      try {
+        const res = await fetch(`/api/anime?type=search&q=${encodeURIComponent(q)}`);
+        const json = await res.json();
+        currentListCache = json.data || [];
+        if (currentListCache.length > 0) {
+          statusEl.textContent = `Hasil pencarian "${q}" (${currentListCache.length} ditemukan):`;
+          renderAnimeGrid(currentListCache);
+        } else {
+          statusEl.textContent = `Tidak ditemukan anime dengan kata kunci "${q}".`;
+          document.getElementById('catalogContainer').innerHTML = '';
+        }
+      } catch (_) {
+        statusEl.textContent = 'Terjadi kesalahan saat mencari anime.';
+      }
+    }
+
+    // ================= MODAL DETAIL (TOTAL EPS + SINOPSIS + AUTO FALLBACK) =================
+    async function openAnimeDetail(slug, title = '') {
+      const modal = document.getElementById('animeModal');
+      const content = document.getElementById('animeModalContent');
+      modal.classList.add('open');
+      content.innerHTML = '<p>Mengambil Total Episode & Sinopsis anime...</p>';
+
+      try {
+        const res = await fetch(`/api/anime?type=detail&slug=${encodeURIComponent(slug)}&title=${encodeURIComponent(title)}`);
+        const json = await res.json();
+        const d = json.data;
+
+        const epButtons = (d.episodes || []).slice(0, 30).map(ep => `
+          <button class="btn-outline" style="padding:6px 10px;font-size:11.5px;" onclick="playEpisode('${ep.slug}', '${ep.title.replace(/'/g, '')}')">
+            ${ep.title}
+          </button>
+        `).join('');
+
+        content.innerHTML = `
+          <div style="display:flex;gap:18px;flex-wrap:wrap;margin-bottom:16px;">
+            <img src="${d.poster}" style="width:145px;border:1.5px solid #141414;object-fit:cover;" />
+            <div style="flex:1;min-width:220px;">
+              <h3 style="font-family:'Playfair Display',serif;font-size:22px;margin-bottom:6px;">${d.title}</h3>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+                <span class="jp-badge">Total Eps: ${d.totalEpisodes}</span>
+                <span style="font-size:12px;font-weight:700;padding:4px 8px;border:1px solid #141414;">Status: ${d.status}</span>
+                <span style="font-size:12px;font-weight:700;padding:4px 8px;border:1px solid #141414;">⭐ ${d.score}</span>
+              </div>
+              <div style="font-weight:700;font-size:12px;margin-bottom:4px;color:#c8102e;">Sinopsis:</div>
+              <p style="font-size:13px;color:#333;max-height:150px;overflow-y:auto;line-height:1.6;">${d.synopsis}</p>
+            </div>
+          </div>
+          <div id="playerArea" style="margin-bottom:14px;"></div>
+          ${epButtons ? `
+            <div style="font-weight:700;font-size:13px;margin-bottom:8px;">Daftar Episode Streaming:</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;max-height:150px;overflow-y:auto;">${epButtons}</div>
+          ` : ''}
+        `;
+      } catch (err) {
+        content.innerHTML = `<p style="color:#c8102e;">Gagal memuat detail anime: ${err.message}</p>`;
+      }
+    }
+
+    async function playEpisode(epSlug, epTitle) {
+      const playerArea = document.getElementById('playerArea');
+      playerArea.innerHTML = `<p style="font-size:13px;">Memuat stream ${epTitle}...</p>`;
+      try {
+        const res = await fetch(`/api/anime?type=episode&ep=${encodeURIComponent(epSlug)}`);
+        const json = await res.json();
+        if (json.data?.streamUrl) {
+          playerArea.innerHTML = `
+            <div style="font-weight:700;font-size:13px;margin-bottom:6px;">Menonton: ${epTitle}</div>
+            <iframe src="${json.data.streamUrl}" allowfullscreen style="width:100%;height:360px;border:1.5px solid #141414;background:#000;"></iframe>
+          `;
+        } else {
+          playerArea.innerHTML = `<p style="color:#c8102e;font-size:13px;">Link stream tidak tersedia untuk episode ini.</p>`;
+        }
+      } catch (_) {
+        playerArea.innerHTML = `<p style="color:#c8102e;font-size:13px;">Gagal memuat video player.</p>`;
+      }
+    }
+
+    function closeAnimeModal() {
+      document.getElementById('animeModal').classList.remove('open');
+      document.getElementById('animeModalContent').innerHTML = '';
+    }
+
+    // INIT OTOMATIS SAAT HALAMAN /anime DIBUKA
+    initAuth();
+    updateBookmarkBadge();
+    switchCategory('ongoing');
+  </script>
+</body>
+</html>
