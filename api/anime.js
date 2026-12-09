@@ -3,15 +3,17 @@ const OTAKU_SOURCES = [
   'https://wajik-anime-api.vercel.app/otakudesu'
 ];
 
-async function fetchJsonWithFallback(urls, timeoutMs = 7000) {
+async function fetchJsonWithFallback(urls, timeoutMs = 8000) {
   for (const url of urls) {
+    if (!url || url.startsWith('undefined')) continue;
     try {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
       const res = await fetch(url, {
         signal: controller.signal,
         headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+          'Accept': 'application/json'
         }
       });
       clearTimeout(timer);
@@ -26,33 +28,49 @@ async function fetchJsonWithFallback(urls, timeoutMs = 7000) {
   return null;
 }
 
+function extractArray(payload) {
+  if (!payload) return [];
+  if (Array.isArray(payload)) return payload;
+  if (Array.isArray(payload.data?.animeList)) return payload.data.animeList;
+  if (Array.isArray(payload.data?.ongoing?.animeList)) return payload.data.ongoing.animeList;
+  if (Array.isArray(payload.data?.completed?.animeList)) return payload.data.completed.animeList;
+  if (Array.isArray(payload.data)) return payload.data;
+  if (Array.isArray(payload.animeList)) return payload.animeList;
+  return [];
+}
+
 function normalizeAnimeList(rawList, defaultStatus = 'Ongoing') {
   if (!Array.isArray(rawList)) return [];
-  return rawList.map((item) => ({
-    title: item.title || item.name || 'Judul Anime',
-    slug: item.animeId || item.slug || item.id || '',
-    poster: item.poster || item.thumb || item.image || '',
-    episode: item.episodes || item.current_episode || item.total_episode || defaultStatus,
-    releaseDay: item.releaseDay || item.release_day || item.last_release_date || defaultStatus,
-    score: item.score || item.rating || 'N/A'
-  }));
+  return rawList
+    .filter((item) => item && (item.title || item.name))
+    .map((item) => ({
+      title: item.title || item.name || 'Judul Anime',
+      slug: item.animeId || item.slug || item.id || '',
+      poster: item.poster || item.thumb || item.image || '',
+      episode: item.episodes
+        ? (String(item.episodes).includes('Eps') ? item.episodes : `${item.episodes} Eps`)
+        : (item.current_episode || item.total_episode || defaultStatus),
+      releaseDay: item.releaseDay || item.release_day || item.lastReleaseDate || item.last_release_date || defaultStatus,
+      score: item.score || item.rating || 'N/A'
+    }));
 }
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
-  const { type = 'ongoing', q = '', slug = '', ep = '', title = '' } = req.query;
+  const { type = 'ongoing', q = '', slug = '', ep = '', title = '', page = '1' } = req.query;
 
   try {
     // 1. ONGOING ANIME
     if (type === 'ongoing') {
       const data = await fetchJsonWithFallback([
-        `${OTAKU_SOURCES[0]}/ongoing`,
-        `${OTAKU_SOURCES[1]}/ongoing-anime/1`
+        `${OTAKU_SOURCES[0]}/ongoing?page=${encodeURIComponent(page)}`,
+        `${OTAKU_SOURCES[0]}/home`,
+        OTAKU_SOURCES[1] ? `${OTAKU_SOURCES[1]}/ongoing?page=${encodeURIComponent(page)}` : null
       ]);
-      const rawList = data?.data?.animeList || data?.data || [];
-      let list = normalizeAnimeList(rawList, 'Ongoing');
 
-      // Fallback ke Jikan Season Now jika mirror Otakudesu sedang down
+      let list = normalizeAnimeList(extractArray(data), 'Ongoing');
+
+      // Auto-Fallback ke Jikan Season Now jika Otakudesu mengembalikan 0 anime
       if (list.length === 0) {
         const jikan = await fetchJsonWithFallback(['https://api.jikan.moe/v4/seasons/now?limit=16']);
         list = (jikan?.data || []).map((a) => ({
@@ -71,15 +89,15 @@ export default async function handler(req, res) {
     // 2. COMPLETED ANIME
     if (type === 'completed') {
       const data = await fetchJsonWithFallback([
-        `${OTAKU_SOURCES[0]}/completed`,
-        `${OTAKU_SOURCES[1]}/complete-anime/1`
+        `${OTAKU_SOURCES[0]}/completed?page=${encodeURIComponent(page)}`,
+        OTAKU_SOURCES[1] ? `${OTAKU_SOURCES[1]}/completed?page=${encodeURIComponent(page)}` : null
       ]);
-      const rawList = data?.data?.animeList || data?.data || [];
-      let list = normalizeAnimeList(rawList, 'Completed');
 
-      // Fallback ke Jikan Top Anime jika mirror Otakudesu down
+      let list = normalizeAnimeList(extractArray(data), 'Completed');
+
+      // Auto-Fallback ke Jikan Top Anime jika Otakudesu mengembalikan 0 anime
       if (list.length === 0) {
-        const jikan = await fetchJsonWithFallback(['https://api.jikan.moe/v4/top/anime?filter=airing&limit=16']);
+        const jikan = await fetchJsonWithFallback(['https://api.jikan.moe/v4/top/anime?filter=bypopularity&limit=16']);
         list = (jikan?.data || []).map((a) => ({
           title: a.title,
           slug: `mal-${a.mal_id}`,
@@ -97,19 +115,23 @@ export default async function handler(req, res) {
     if (type === 'schedule') {
       const data = await fetchJsonWithFallback([
         `${OTAKU_SOURCES[0]}/schedule`,
-        `${OTAKU_SOURCES[1]}/schedule`
+        OTAKU_SOURCES[1] ? `${OTAKU_SOURCES[1]}/schedule` : null
       ]);
 
-      const rawDays = data?.data?.days || data?.data || [];
+      const rawDays = data?.data?.days || data?.days || (Array.isArray(data?.data) ? data.data : []);
       let schedule = [];
 
       if (Array.isArray(rawDays) && rawDays.length > 0) {
-        schedule = rawDays.map((d) => ({
-          day: d.day || d.nama_hari || 'Hari',
-          animeList: normalizeAnimeList(d.animeList || d.anime_list || [], 'Jadwal')
-        }));
-      } else {
-        // Fallback ke Jikan Schedules API
+        schedule = rawDays
+          .map((d) => ({
+            day: d.day || d.nama_hari || 'Hari',
+            animeList: normalizeAnimeList(d.animeList || d.anime_list || [], 'Jadwal')
+          }))
+          .filter((d) => d.animeList.length > 0);
+      }
+
+      // Auto-Fallback ke Jikan Schedules API jika kosong
+      if (schedule.length === 0) {
         const jikanSched = await fetchJsonWithFallback(['https://api.jikan.moe/v4/schedules?limit=24']);
         const grouped = {};
         const dayMap = {
@@ -143,10 +165,10 @@ export default async function handler(req, res) {
     if (type === 'search') {
       const data = await fetchJsonWithFallback([
         `${OTAKU_SOURCES[0]}/search?q=${encodeURIComponent(q)}`,
-        `${OTAKU_SOURCES[1]}/search/${encodeURIComponent(q)}`
+        OTAKU_SOURCES[1] ? `${OTAKU_SOURCES[1]}/search?q=${encodeURIComponent(q)}` : null
       ]);
-      const rawList = data?.data?.animeList || data?.data || [];
-      let list = normalizeAnimeList(rawList, 'Sub Indo');
+
+      let list = normalizeAnimeList(extractArray(data), 'Sub Indo');
 
       if (list.length === 0) {
         const jikan = await fetchJsonWithFallback([`https://api.jikan.moe/v4/anime?q=${encodeURIComponent(q)}&limit=16`]);
@@ -169,7 +191,7 @@ export default async function handler(req, res) {
       if (!slug.startsWith('mal-')) {
         const data = await fetchJsonWithFallback([
           `${OTAKU_SOURCES[0]}/anime/${encodeURIComponent(slug)}`,
-          `${OTAKU_SOURCES[1]}/anime/${encodeURIComponent(slug)}`
+          OTAKU_SOURCES[1] ? `${OTAKU_SOURCES[1]}/anime/${encodeURIComponent(slug)}` : null
         ]);
         detail = data?.data || {};
       }
@@ -233,19 +255,37 @@ export default async function handler(req, res) {
       });
     }
 
-    // 6. STREAMING EPISODE
+    // 6. STREAMING EPISODE (Dukung /episode/{id} & /server/{id} pada wajik-anime-api)
     if (type === 'episode' && ep) {
       const data = await fetchJsonWithFallback([
         `${OTAKU_SOURCES[0]}/episode/${encodeURIComponent(ep)}`,
-        `${OTAKU_SOURCES[1]}/episode/${encodeURIComponent(ep)}`
+        OTAKU_SOURCES[1] ? `${OTAKU_SOURCES[1]}/episode/${encodeURIComponent(ep)}` : null
       ]);
 
       const epData = data?.data || {};
+      let streamUrl = epData.defaultStreamingUrl || epData.stream_url || '';
+
+      // Jika defaultStreamingUrl kosong tapi ada server.qualities, ambil server pertama
+      if (!streamUrl && Array.isArray(epData.server?.qualities)) {
+        for (const qItem of epData.server.qualities) {
+          const firstSrv = (qItem.serverList || [])[0];
+          if (firstSrv?.serverId) {
+            const srvRes = await fetchJsonWithFallback([
+              `${OTAKU_SOURCES[0]}/server/${encodeURIComponent(firstSrv.serverId)}`
+            ]);
+            if (srvRes?.data?.url) {
+              streamUrl = srvRes.data.url;
+              break;
+            }
+          }
+        }
+      }
+
       return res.status(200).json({
         success: true,
         data: {
           title: epData.title || ep,
-          streamUrl: epData.defaultStreamingUrl || epData.stream_url || ''
+          streamUrl
         }
       });
     }
