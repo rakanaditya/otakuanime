@@ -1,9 +1,11 @@
-// api/anime.js - Otakudesu Scraper Aggregator + Jikan MAL Auto-Fallback
+// api/anime.js - Otakudesu Multi-Mirror Scraper + Jikan MAL Auto-Fallback
 const OTAKU_SOURCES = [
-  'https://wajik-anime-api.vercel.app/otakudesu'
+  'https://wajik-anime-api.vercel.app/otakudesu',
+  'https://api.sansekai.my.id/api/anime/otakudesu',
+  'https://otakudesu-unofficial-api.rzkfyn.xyz/api/v1'
 ];
 
-async function fetchJsonWithFallback(urls, timeoutMs = 8000) {
+async function fetchJsonWithFallback(urls, timeoutMs = 6500) {
   for (const url of urls) {
     if (!url || url.startsWith('undefined')) continue;
     try {
@@ -19,7 +21,7 @@ async function fetchJsonWithFallback(urls, timeoutMs = 8000) {
       clearTimeout(timer);
       if (res.ok) {
         const data = await res.json();
-        if (data) return data;
+        if (data && (data.data || Array.isArray(data))) return data;
       }
     } catch (_) {
       // Lanjut ke mirror API berikutnya
@@ -58,21 +60,21 @@ function normalizeAnimeList(rawList, defaultStatus = 'Ongoing') {
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   const { type = 'ongoing', q = '', slug = '', ep = '', title = '', page = '1' } = req.query;
+  const p = encodeURIComponent(page);
 
   try {
     // 1. ONGOING ANIME
     if (type === 'ongoing') {
-      const data = await fetchJsonWithFallback([
-        `${OTAKU_SOURCES[0]}/ongoing?page=${encodeURIComponent(page)}`,
+      const urls = [
+        ...OTAKU_SOURCES.map((base) => `${base}/ongoing?page=${p}`),
         `${OTAKU_SOURCES[0]}/home`,
-        OTAKU_SOURCES[1] ? `${OTAKU_SOURCES[1]}/ongoing?page=${encodeURIComponent(page)}` : null
-      ]);
-
+        `${OTAKU_SOURCES[2]}/ongoing-anime/${p}`
+      ];
+      const data = await fetchJsonWithFallback(urls);
       let list = normalizeAnimeList(extractArray(data), 'Ongoing');
 
-      // Auto-Fallback ke Jikan Season Now jika Otakudesu mengembalikan 0 anime
       if (list.length === 0) {
-        const jikan = await fetchJsonWithFallback(['https://api.jikan.moe/v4/seasons/now?limit=16']);
+        const jikan = await fetchJsonWithFallback([`https://api.jikan.moe/v4/seasons/now?page=${p}&limit=16`]);
         list = (jikan?.data || []).map((a) => ({
           title: a.title,
           slug: `mal-${a.mal_id}`,
@@ -88,16 +90,15 @@ export default async function handler(req, res) {
 
     // 2. COMPLETED ANIME
     if (type === 'completed') {
-      const data = await fetchJsonWithFallback([
-        `${OTAKU_SOURCES[0]}/completed?page=${encodeURIComponent(page)}`,
-        OTAKU_SOURCES[1] ? `${OTAKU_SOURCES[1]}/completed?page=${encodeURIComponent(page)}` : null
-      ]);
-
+      const urls = [
+        ...OTAKU_SOURCES.map((base) => `${base}/completed?page=${p}`),
+        `${OTAKU_SOURCES[2]}/complete-anime/${p}`
+      ];
+      const data = await fetchJsonWithFallback(urls);
       let list = normalizeAnimeList(extractArray(data), 'Completed');
 
-      // Auto-Fallback ke Jikan Top Anime jika Otakudesu mengembalikan 0 anime
       if (list.length === 0) {
-        const jikan = await fetchJsonWithFallback(['https://api.jikan.moe/v4/top/anime?filter=bypopularity&limit=16']);
+        const jikan = await fetchJsonWithFallback([`https://api.jikan.moe/v4/top/anime?filter=bypopularity&page=${p}&limit=16`]);
         list = (jikan?.data || []).map((a) => ({
           title: a.title,
           slug: `mal-${a.mal_id}`,
@@ -113,10 +114,8 @@ export default async function handler(req, res) {
 
     // 3. JADWAL RELEASE PER HARI
     if (type === 'schedule') {
-      const data = await fetchJsonWithFallback([
-        `${OTAKU_SOURCES[0]}/schedule`,
-        OTAKU_SOURCES[1] ? `${OTAKU_SOURCES[1]}/schedule` : null
-      ]);
+      const urls = OTAKU_SOURCES.map((base) => `${base}/schedule`);
+      const data = await fetchJsonWithFallback(urls);
 
       const rawDays = data?.data?.days || data?.days || (Array.isArray(data?.data) ? data.data : []);
       let schedule = [];
@@ -130,7 +129,6 @@ export default async function handler(req, res) {
           .filter((d) => d.animeList.length > 0);
       }
 
-      // Auto-Fallback ke Jikan Schedules API jika kosong
       if (schedule.length === 0) {
         const jikanSched = await fetchJsonWithFallback(['https://api.jikan.moe/v4/schedules?limit=24']);
         const grouped = {};
@@ -163,15 +161,16 @@ export default async function handler(req, res) {
 
     // 4. PENCARIAN ANIME
     if (type === 'search') {
-      const data = await fetchJsonWithFallback([
-        `${OTAKU_SOURCES[0]}/search?q=${encodeURIComponent(q)}`,
-        OTAKU_SOURCES[1] ? `${OTAKU_SOURCES[1]}/search?q=${encodeURIComponent(q)}` : null
-      ]);
-
+      const encodedQ = encodeURIComponent(q);
+      const urls = [
+        ...OTAKU_SOURCES.map((base) => `${base}/search?q=${encodedQ}`),
+        `${OTAKU_SOURCES[2]}/search/${encodedQ}`
+      ];
+      const data = await fetchJsonWithFallback(urls);
       let list = normalizeAnimeList(extractArray(data), 'Sub Indo');
 
       if (list.length === 0) {
-        const jikan = await fetchJsonWithFallback([`https://api.jikan.moe/v4/anime?q=${encodeURIComponent(q)}&limit=16`]);
+        const jikan = await fetchJsonWithFallback([`https://api.jikan.moe/v4/anime?q=${encodedQ}&limit=16`]);
         list = (jikan?.data || []).map((a) => ({
           title: a.title,
           slug: `mal-${a.mal_id}`,
@@ -189,10 +188,10 @@ export default async function handler(req, res) {
     if (type === 'detail' && slug) {
       let detail = {};
       if (!slug.startsWith('mal-')) {
-        const data = await fetchJsonWithFallback([
-          `${OTAKU_SOURCES[0]}/anime/${encodeURIComponent(slug)}`,
-          OTAKU_SOURCES[1] ? `${OTAKU_SOURCES[1]}/anime/${encodeURIComponent(slug)}` : null
-        ]);
+        const encodedSlug = encodeURIComponent(slug);
+        const data = await fetchJsonWithFallback(
+          OTAKU_SOURCES.map((base) => `${base}/anime/${encodedSlug}`)
+        );
         detail = data?.data || {};
       }
 
@@ -212,7 +211,6 @@ export default async function handler(req, res) {
       let studio = detail.studios || detail.studio || '';
       let finalTitle = detail.title || title || slug.replace(/-/g, ' ');
 
-      // Jika sinopsis atau total episode tidak ada di API pertama, beralih ke Jikan API
       if (!synopsis || !totalEpisodes || slug.startsWith('mal-')) {
         const searchName = slug.startsWith('mal-')
           ? null
@@ -255,24 +253,23 @@ export default async function handler(req, res) {
       });
     }
 
-    // 6. STREAMING EPISODE (Dukung /episode/{id} & /server/{id} pada wajik-anime-api)
+    // 6. STREAMING EPISODE
     if (type === 'episode' && ep) {
-      const data = await fetchJsonWithFallback([
-        `${OTAKU_SOURCES[0]}/episode/${encodeURIComponent(ep)}`,
-        OTAKU_SOURCES[1] ? `${OTAKU_SOURCES[1]}/episode/${encodeURIComponent(ep)}` : null
-      ]);
+      const encodedEp = encodeURIComponent(ep);
+      const data = await fetchJsonWithFallback(
+        OTAKU_SOURCES.map((base) => `${base}/episode/${encodedEp}`)
+      );
 
       const epData = data?.data || {};
       let streamUrl = epData.defaultStreamingUrl || epData.stream_url || '';
 
-      // Jika defaultStreamingUrl kosong tapi ada server.qualities, ambil server pertama
       if (!streamUrl && Array.isArray(epData.server?.qualities)) {
         for (const qItem of epData.server.qualities) {
           const firstSrv = (qItem.serverList || [])[0];
           if (firstSrv?.serverId) {
-            const srvRes = await fetchJsonWithFallback([
-              `${OTAKU_SOURCES[0]}/server/${encodeURIComponent(firstSrv.serverId)}`
-            ]);
+            const srvRes = await fetchJsonWithFallback(
+              OTAKU_SOURCES.map((base) => `${base}/server/${encodeURIComponent(firstSrv.serverId)}`)
+            );
             if (srvRes?.data?.url) {
               streamUrl = srvRes.data.url;
               break;
