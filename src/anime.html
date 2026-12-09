@@ -45,6 +45,13 @@
       align-items: center;
       gap: 10px;
     }
+    .catalog-pagination {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 32px;
+    }
   </style>
 </head>
 <body>
@@ -87,13 +94,13 @@
 
       <!-- FILTER KATEGORI: ONGOING / COMPLETED / JADWAL RELEASE -->
       <div class="filter-tabs">
-        <button class="filter-btn active" id="btn-ongoing" onclick="switchCategory('ongoing')">
+        <button class="filter-btn active" id="btn-ongoing" onclick="switchCategory('ongoing', 1)">
           🔥 Sedang Tayang (Ongoing)
         </button>
-        <button class="filter-btn" id="btn-completed" onclick="switchCategory('completed')">
+        <button class="filter-btn" id="btn-completed" onclick="switchCategory('completed', 1)">
           ✅ Tamat (Completed)
         </button>
-        <button class="filter-btn" id="btn-schedule" onclick="switchCategory('schedule')">
+        <button class="filter-btn" id="btn-schedule" onclick="switchCategory('schedule', 1)">
           📅 Jadwal Release
         </button>
       </div>
@@ -102,7 +109,7 @@
       <form class="anime-toolbar" onsubmit="handleSearchAnime(event)">
         <input type="text" id="searchAnimeInput" class="search-input" placeholder="Cari judul anime (contoh: One Piece, Frieren, Solo Leveling)..." />
         <button type="submit" class="btn-primary">Cari Anime</button>
-        <button type="button" class="btn-outline" onclick="switchCategory('ongoing')">Reset</button>
+        <button type="button" class="btn-outline" onclick="switchCategory('ongoing', 1)">Reset</button>
       </form>
 
       <div id="catalogStatus" style="color: var(--ink-muted); font-size: 14px; margin-bottom: 18px;">
@@ -111,6 +118,9 @@
 
       <!-- CONTAINER ANIME GRID / JADWAL -->
       <div id="catalogContainer"></div>
+
+      <!-- PAGINATION -->
+      <div id="catalogPagination" class="catalog-pagination"></div>
     </section>
   </main>
 
@@ -141,6 +151,7 @@
     const ROLES_PER_PAGE = 6;
 
     let activeCategory = 'ongoing';
+    let activePage = 1;
     let currentListCache = [];
     let bookmarks = JSON.parse(localStorage.getItem('rakan_anime_bookmarks') || '[]');
 
@@ -167,9 +178,7 @@
     function renderAuthUI() {
       const container = document.getElementById('authContainer');
       if (!currentUser) {
-        container.innerHTML = `
-          <button class="discord-btn" onclick="loginWithDiscord()">Login Discord</button>
-        `;
+        container.innerHTML = `<button class="discord-btn" onclick="loginWithDiscord()">Login Discord</button>`;
         return;
       }
 
@@ -306,7 +315,7 @@
     function createAnimeCardHtml(anime) {
       const isSaved = bookmarks.some(b => b.slug === anime.slug);
       const encoded = encodeURIComponent(JSON.stringify(anime));
-      const safeTitle = anime.title.replace(/'/g, "\\'");
+      const safeTitle = (anime.title || '').replace(/'/g, "\\'");
 
       return `
         <div class="anime-card">
@@ -335,8 +344,44 @@
       container.innerHTML = `<div class="anime-grid">${list.map(createAnimeCardHtml).join('')}</div>`;
     }
 
-    async function switchCategory(category) {
+    function renderPagination() {
+      const pagEl = document.getElementById('catalogPagination');
+      if (activeCategory === 'schedule' || activeCategory === 'search') {
+        pagEl.innerHTML = '';
+        return;
+      }
+      pagEl.innerHTML = `
+        <button class="btn-outline" onclick="switchCategory('${activeCategory}', ${activePage - 1})" ${activePage <= 1 ? 'disabled style="opacity:0.4;cursor:not-allowed;"' : ''}>
+          ← Sebelumnya
+        </button>
+        <span style="font-weight:700;font-size:13px;">Halaman ${activePage}</span>
+        <button class="btn-outline" onclick="switchCategory('${activeCategory}', ${activePage + 1})">
+          Berikutnya →
+        </button>
+      `;
+    }
+
+    // Fallback langsung di browser ke Jikan API jika backend mengembalikan 0 anime
+    async function fetchDirectJikanFallback(category, page = 1) {
+      const url = category === 'completed'
+        ? `https://api.jikan.moe/v4/top/anime?filter=bypopularity&page=${page}&limit=16`
+        : `https://api.jikan.moe/v4/seasons/now?page=${page}&limit=16`;
+      const res = await fetch(url);
+      const json = await res.json();
+      return (json?.data || []).map((a) => ({
+        title: a.title,
+        slug: `mal-${a.mal_id}`,
+        poster: a.images?.jpg?.large_image_url || a.images?.jpg?.image_url || '',
+        episode: a.episodes ? `${a.episodes} Eps` : (category === 'completed' ? 'Completed' : 'Ongoing'),
+        releaseDay: a.broadcast?.day || (a.year ? `Tahun ${a.year}` : 'Sub Indo'),
+        score: a.score || 'N/A'
+      }));
+    }
+
+    async function switchCategory(category, page = 1) {
       activeCategory = category;
+      activePage = Math.max(1, page);
+
       document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
       const activeBtn = document.getElementById(`btn-${category}`);
       if (activeBtn) activeBtn.classList.add('active');
@@ -347,7 +392,7 @@
       container.innerHTML = '';
 
       try {
-        const res = await fetch(`/api/anime?type=${encodeURIComponent(category)}`);
+        const res = await fetch(`/api/anime?type=${encodeURIComponent(category)}&page=${activePage}`);
         const json = await res.json();
 
         if (!json.success) throw new Error('Gagal memuat data');
@@ -365,11 +410,17 @@
               </div>
             </div>
           `).join('');
+          renderPagination();
         } else {
-          currentListCache = json.data || [];
+          let list = json.data || [];
+          if (list.length === 0) {
+            list = await fetchDirectJikanFallback(category, activePage);
+          }
+          currentListCache = list;
           const label = category === 'ongoing' ? 'sedang tayang (Ongoing)' : 'tamat (Completed)';
-          statusEl.textContent = `Menampilkan ${currentListCache.length} anime ${label} — klik gambar untuk melihat Total Eps & Sinopsis:`;
+          statusEl.textContent = `Menampilkan ${currentListCache.length} anime ${label} (Halaman ${activePage}) — klik gambar untuk melihat Total Eps & Sinopsis:`;
           renderAnimeGrid(currentListCache);
+          renderPagination();
         }
       } catch (err) {
         statusEl.textContent = 'Gagal memuat data anime. Silakan coba muat ulang.';
@@ -379,9 +430,11 @@
     async function handleSearchAnime(e) {
       e.preventDefault();
       const q = document.getElementById('searchAnimeInput').value.trim();
-      if (!q) return switchCategory('ongoing');
+      if (!q) return switchCategory('ongoing', 1);
 
+      activeCategory = 'search';
       document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('catalogPagination').innerHTML = '';
       const statusEl = document.getElementById('catalogStatus');
       statusEl.textContent = `Mencari "${q}"...`;
 
@@ -471,7 +524,7 @@
     // INIT OTOMATIS SAAT HALAMAN /anime DIBUKA
     initAuth();
     updateBookmarkBadge();
-    switchCategory('ongoing');
+    switchCategory('ongoing', 1);
   </script>
 </body>
 </html>
