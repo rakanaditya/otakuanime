@@ -1,104 +1,123 @@
-// api/anime.js - Otakudesu Multi-Mirror Scraper + Auto-Resolve Streaming + Jikan Fallback
-const OTAKU_SOURCES = [
-  'https://wajik-anime-api.vercel.app/otakudesu',
-  'https://api.sansekai.my.id/api/anime/otakudesu',
-  'https://otakudesu-unofficial-api.rzkfyn.xyz/api/v1'
+// api/anime.js - Direct Otakudesu Extractor + Consumet HLS (.m3u8) + Jikan Fallback
+const OTAKU_DOMAINS = [
+  'https://otakudesu.cloud',
+  'https://otakudesu.best',
+  'https://otakudesu.cam'
 ];
 
-async function fetchJsonWithFallback(urls, timeoutMs = 6500) {
+const CONSUMET_MIRRORS = [
+  'https://consumet-api-clone.vercel.app/anime/gogoanime',
+  'https://api-consumet-org-gamma.vercel.app/anime/gogoanime'
+];
+
+const BROWSER_HEADERS = {
+  'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+  'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+  'Accept-Language': 'id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7'
+};
+
+async function fetchTextWithTimeout(urls, timeoutMs = 7000) {
   for (const url of urls) {
-    if (!url || url.startsWith('undefined')) continue;
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      const res = await fetch(url, { signal: controller.signal, headers: BROWSER_HEADERS });
+      clearTimeout(timer);
+      if (res.ok) {
+        const text = await res.text();
+        if (text && text.length > 500 && !text.includes('Just a moment...')) {
+          return { text, baseUrl: new URL(url).origin };
+        }
+      }
+    } catch (_) {}
+  }
+  return null;
+}
+
+async function fetchJsonWithTimeout(urls, timeoutMs = 6500) {
+  for (const url of urls) {
     try {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
       const res = await fetch(url, {
         signal: controller.signal,
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-          'Accept': 'application/json'
-        }
+        headers: { 'User-Agent': BROWSER_HEADERS['User-Agent'], 'Accept': 'application/json' }
       });
       clearTimeout(timer);
       if (res.ok) {
         const data = await res.json();
-        if (data && (data.data || Array.isArray(data))) return data;
+        if (data) return data;
       }
-    } catch (_) {
-      // Lanjut ke mirror API berikutnya
-    }
+    } catch (_) {}
   }
   return null;
 }
 
-function extractArray(payload) {
-  if (!payload) return [];
-  if (Array.isArray(payload)) return payload;
-  if (Array.isArray(payload.data?.animeList)) return payload.data.animeList;
-  if (Array.isArray(payload.data?.ongoing?.animeList)) return payload.data.ongoing.animeList;
-  if (Array.isArray(payload.data?.completed?.animeList)) return payload.data.completed.animeList;
-  if (Array.isArray(payload.data)) return payload.data;
-  if (Array.isArray(payload.animeList)) return payload.animeList;
-  return [];
-}
+// Parser HTML ringan tanpa library eksternal untuk kartu anime Otakudesu
+function parseOtakuCards(html) {
+  const results = [];
+  const itemRegex = /<div class="detpost">([\s\S]*?)<\/li>/gi;
+  let match;
+  while ((match = itemRegex.exec(html)) !== null) {
+    const block = match[1];
+    const epMatch = block.match(/<div class="epz">\s*([^<]+)\s*<\/div>/i);
+    const dayMatch = block.match(/<div class="epztipe">\s*([^<]+)\s*<\/div>/i);
+    const linkMatch = block.match(/<a href="([^"]+)"/i);
+    const imgMatch = block.match(/<img[^>]+src="([^"]+)"/i);
+    const titleMatch = block.match(/<h2 class="jdlflm">([^<]+)<\/h2>/i);
 
-function normalizeAnimeList(rawList, defaultStatus = 'Ongoing') {
-  if (!Array.isArray(rawList)) return [];
-  return rawList
-    .filter((item) => item && (item.title || item.name))
-    .map((item) => ({
-      title: item.title || item.name || 'Judul Anime',
-      slug: item.animeId || item.slug || item.id || '',
-      poster: item.poster || item.thumb || item.image || '',
-      episode: item.episodes
-        ? (String(item.episodes).includes('Eps') ? item.episodes : `${item.episodes} Eps`)
-        : (item.current_episode || item.total_episode || defaultStatus),
-      releaseDay: item.releaseDay || item.release_day || item.lastReleaseDate || item.last_release_date || defaultStatus,
-      score: item.score || item.rating || 'N/A'
-    }));
+    if (titleMatch && linkMatch) {
+      const urlParts = linkMatch[1].replace(/\/$/, '').split('/');
+      const slug = urlParts[urlParts.length - 1];
+      results.push({
+        title: titleMatch[1].trim(),
+        slug,
+        poster: imgMatch ? imgMatch[1] : '',
+        episode: epMatch ? epMatch[1].trim() : 'Sub Indo',
+        releaseDay: dayMatch ? dayMatch[1].trim() : 'Ongoing',
+        score: 'Sub Indo'
+      });
+    }
+  }
+  return results;
 }
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
-  const { type = 'ongoing', q = '', slug = '', ep = '', serverId = '', title = '', page = '1' } = req.query;
-  const p = encodeURIComponent(page);
+  const { type = 'ongoing', q = '', slug = '', ep = '', title = '', page = '1' } = req.query;
+  const p = Math.max(1, parseInt(page, 10) || 1);
 
   try {
-    // 1. ONGOING ANIME
+    // 1. ONGOING ANIME (Sub Indo Langsung)
     if (type === 'ongoing') {
-      const urls = [
-        ...OTAKU_SOURCES.map((base) => `${base}/ongoing?page=${p}`),
-        `${OTAKU_SOURCES[0]}/home`,
-        `${OTAKU_SOURCES[2]}/ongoing-anime/${p}`
-      ];
-      const data = await fetchJsonWithFallback(urls);
-      let list = normalizeAnimeList(extractArray(data), 'Ongoing');
+      const pageRes = await fetchTextWithTimeout(
+        OTAKU_DOMAINS.map((d) => `${d}/ongoing-anime/page/${p}/`)
+      );
+      let list = pageRes ? parseOtakuCards(pageRes.text) : [];
 
       if (list.length === 0) {
-        const jikan = await fetchJsonWithFallback([`https://api.jikan.moe/v4/seasons/now?page=${p}&limit=16`]);
+        const jikan = await fetchJsonWithTimeout([`https://api.jikan.moe/v4/seasons/now?page=${p}&limit=16`]);
         list = (jikan?.data || []).map((a) => ({
           title: a.title,
           slug: `mal-${a.mal_id}`,
-          poster: a.images?.jpg?.large_image_url || a.images?.jpg?.image_url || '',
+          poster: a.images?.jpg?.large_image_url || '',
           episode: a.episodes ? `${a.episodes} Eps` : 'Ongoing',
           releaseDay: a.broadcast?.day || 'Mingguan',
           score: a.score || 'N/A'
         }));
       }
-
       return res.status(200).json({ success: true, data: list });
     }
 
     // 2. COMPLETED ANIME
     if (type === 'completed') {
-      const urls = [
-        ...OTAKU_SOURCES.map((base) => `${base}/completed?page=${p}`),
-        `${OTAKU_SOURCES[2]}/complete-anime/${p}`
-      ];
-      const data = await fetchJsonWithFallback(urls);
-      let list = normalizeAnimeList(extractArray(data), 'Completed');
+      const pageRes = await fetchTextWithTimeout(
+        OTAKU_DOMAINS.map((d) => `${d}/complete-anime/page/${p}/`)
+      );
+      let list = pageRes ? parseOtakuCards(pageRes.text) : [];
 
       if (list.length === 0) {
-        const jikan = await fetchJsonWithFallback([`https://api.jikan.moe/v4/top/anime?filter=bypopularity&page=${p}&limit=16`]);
+        const jikan = await fetchJsonWithTimeout([`https://api.jikan.moe/v4/top/anime?filter=bypopularity&page=${p}&limit=16`]);
         list = (jikan?.data || []).map((a) => ({
           title: a.title,
           slug: `mal-${a.mal_id}`,
@@ -108,147 +127,166 @@ export default async function handler(req, res) {
           score: a.score || 'N/A'
         }));
       }
-
       return res.status(200).json({ success: true, data: list });
     }
 
-    // 3. JADWAL RELEASE PER HARI
+    // 3. JADWAL RELEASE
     if (type === 'schedule') {
-      const urls = OTAKU_SOURCES.map((base) => `${base}/schedule`);
-      const data = await fetchJsonWithFallback(urls);
-
-      const rawDays = data?.data?.days || data?.days || (Array.isArray(data?.data) ? data.data : []);
-      let schedule = [];
-
-      if (Array.isArray(rawDays) && rawDays.length > 0) {
-        schedule = rawDays
-          .map((d) => ({
-            day: d.day || d.nama_hari || 'Hari',
-            animeList: normalizeAnimeList(d.animeList || d.anime_list || [], 'Jadwal')
-          }))
-          .filter((d) => d.animeList.length > 0);
-      }
-
-      if (schedule.length === 0) {
-        const jikanSched = await fetchJsonWithFallback(['https://api.jikan.moe/v4/schedules?limit=24']);
-        const grouped = {};
-        const dayMap = {
-          Mondays: 'Senin',
-          Tuesdays: 'Selasa',
-          Wednesdays: 'Rabu',
-          Thursdays: 'Kamis',
-          Fridays: 'Jumat',
-          Saturdays: 'Sabtu',
-          Sundays: 'Minggu'
-        };
-        (jikanSched?.data || []).forEach((a) => {
-          const dayName = dayMap[a.broadcast?.day] || a.broadcast?.day || 'Lainnya';
-          if (!grouped[dayName]) grouped[dayName] = [];
-          grouped[dayName].push({
-            title: a.title,
-            slug: `mal-${a.mal_id}`,
-            poster: a.images?.jpg?.large_image_url || '',
-            episode: a.episodes ? `${a.episodes} Eps` : 'Ongoing',
-            releaseDay: a.broadcast?.time ? `${a.broadcast.time} JST` : dayName,
-            score: a.score || 'N/A'
-          });
-        });
-        schedule = Object.entries(grouped).map(([day, animeList]) => ({ day, animeList }));
-      }
-
-      return res.status(200).json({ success: true, data: schedule });
-    }
-
-    // 4. PENCARIAN ANIME
-    if (type === 'search') {
-      const encodedQ = encodeURIComponent(q);
-      const urls = [
-        ...OTAKU_SOURCES.map((base) => `${base}/search?q=${encodedQ}`),
-        `${OTAKU_SOURCES[2]}/search/${encodedQ}`
-      ];
-      const data = await fetchJsonWithFallback(urls);
-      let list = normalizeAnimeList(extractArray(data), 'Sub Indo');
-
-      if (list.length === 0) {
-        const jikan = await fetchJsonWithFallback([`https://api.jikan.moe/v4/anime?q=${encodedQ}&limit=16`]);
-        list = (jikan?.data || []).map((a) => ({
+      const jikanSched = await fetchJsonWithTimeout(['https://api.jikan.moe/v4/schedules?limit=24']);
+      const grouped = {};
+      const dayMap = {
+        Mondays: 'Senin', Tuesdays: 'Selasa', Wednesdays: 'Rabu',
+        Thursdays: 'Kamis', Fridays: 'Jumat', Saturdays: 'Sabtu', Sundays: 'Minggu'
+      };
+      (jikanSched?.data || []).forEach((a) => {
+        const dayName = dayMap[a.broadcast?.day] || a.broadcast?.day || 'Lainnya';
+        if (!grouped[dayName]) grouped[dayName] = [];
+        grouped[dayName].push({
           title: a.title,
           slug: `mal-${a.mal_id}`,
           poster: a.images?.jpg?.large_image_url || '',
-          episode: a.episodes ? `${a.episodes} Eps` : a.status || 'Anime',
-          releaseDay: a.status || 'Sub Indo',
+          episode: a.episodes ? `${a.episodes} Eps` : 'Ongoing',
+          releaseDay: a.broadcast?.time ? `${a.broadcast.time} JST` : dayName,
           score: a.score || 'N/A'
-        }));
-      }
-
-      return res.status(200).json({ success: true, data: list });
+        });
+      });
+      const schedule = Object.entries(grouped).map(([day, animeList]) => ({ day, animeList }));
+      return res.status(200).json({ success: true, data: schedule });
     }
 
-    // 5. DETAIL ANIME + AUTO-RESOLVE DAFTAR EPISODE STREAMING
-    if (type === 'detail' && slug) {
-      let detail = {};
-      let resolvedSlug = slug;
-
-      // Jika slug berasal dari MAL (mal-xxxx), cari dulu slug Otakudesu-nya berdasarkan judul
-      if (slug.startsWith('mal-') && title) {
-        const cleanTitle = title.replace(/\([^)]*\)/g, '').trim();
-        const searchRes = await fetchJsonWithFallback(
-          OTAKU_SOURCES.map((base) => `${base}/search?q=${encodeURIComponent(cleanTitle)}`)
-        );
-        const matched = extractArray(searchRes)[0];
-        if (matched && (matched.animeId || matched.slug)) {
-          resolvedSlug = matched.animeId || matched.slug;
+    // 4. SEARCH ANIME
+    if (type === 'search') {
+      const encodedQ = encodeURIComponent(q);
+      const searchPage = await fetchTextWithTimeout(
+        OTAKU_DOMAINS.map((d) => `${d}/?s=${encodedQ}&post_type=anime`)
+      );
+      const list = [];
+      if (searchPage) {
+        const liRegex = /<li style="list-style:none;">([\s\S]*?)<\/li>/gi;
+        let m;
+        while ((m = liRegex.exec(searchPage.text)) !== null) {
+          const b = m[1];
+          const linkM = b.match(/<h2><a href="([^"]+)"[^>]*>([^<]+)<\/a><\/h2>/i);
+          const imgM = b.match(/<img[^>]+src="([^"]+)"/i);
+          if (linkM) {
+            const parts = linkM[1].replace(/\/$/, '').split('/');
+            list.push({
+              title: linkM[2].trim(),
+              slug: parts[parts.length - 1],
+              poster: imgM ? imgM[1] : '',
+              episode: 'Sub Indo',
+              releaseDay: 'Otakudesu',
+              score: 'Sub Indo'
+            });
+          }
         }
       }
 
-      if (!resolvedSlug.startsWith('mal-')) {
-        const encodedSlug = encodeURIComponent(resolvedSlug);
-        const data = await fetchJsonWithFallback(
-          OTAKU_SOURCES.map((base) => `${base}/anime/${encodedSlug}`)
+      if (list.length === 0) {
+        const jikan = await fetchJsonWithTimeout([`https://api.jikan.moe/v4/anime?q=${encodedQ}&limit=16`]);
+        (jikan?.data || []).forEach((a) => {
+          list.push({
+            title: a.title,
+            slug: `mal-${a.mal_id}`,
+            poster: a.images?.jpg?.large_image_url || '',
+            episode: a.episodes ? `${a.episodes} Eps` : 'Anime',
+            releaseDay: a.status || 'Anime',
+            score: a.score || 'N/A'
+          });
+        });
+      }
+      return res.status(200).json({ success: true, data: list });
+    }
+
+    // 5. DETAIL ANIME + DAFTAR EPISODE STREAMING (OTAKUDESU + CONSUMET FALLBACK)
+    if (type === 'detail' && slug) {
+      let resolvedSlug = slug;
+      let episodes = [];
+      let synopsis = '';
+      let poster = '';
+      let totalEpisodes = '';
+      let score = '-';
+      let status = 'Ongoing';
+      let finalTitle = title || slug.replace(/-/g, ' ');
+      let trailerUrl = '';
+
+      // Jika dari MAL, cari slug Otakudesu dulu via pencarian judul
+      if (slug.startsWith('mal-') && title) {
+        const cleanQ = title.replace(/\([^)]*\)/g, '').split(':')[0].trim();
+        const sPage = await fetchTextWithTimeout(
+          OTAKU_DOMAINS.map((d) => `${d}/?s=${encodeURIComponent(cleanQ)}&post_type=anime`)
         );
-        detail = data?.data || {};
+        if (sPage) {
+          const firstMatch = sPage.text.match(/<h2><a href="([^"]+)"/i);
+          if (firstMatch) {
+            const parts = firstMatch[1].replace(/\/$/, '').split('/');
+            resolvedSlug = parts[parts.length - 1];
+          }
+        }
       }
 
-      let synopsis = Array.isArray(detail.synopsis?.paragraphs)
-        ? detail.synopsis.paragraphs.join('\n\n')
-        : (typeof detail.synopsis === 'string' ? detail.synopsis.trim() : '');
+      // Ambil halaman detail Otakudesu
+      if (!resolvedSlug.startsWith('mal-')) {
+        const detailPage = await fetchTextWithTimeout(
+          OTAKU_DOMAINS.map((d) => `${d}/anime/${encodeURIComponent(resolvedSlug)}/`)
+        );
+        if (detailPage) {
+          const html = detailPage.text;
+          const titleM = html.match(/<div class="jdlrx">\s*<h1>([^<]+)<\/h1>/i);
+          if (titleM) finalTitle = titleM[1].replace(/Subtitle Indonesia/i, '').trim();
 
-      const episodes = (detail.episodeList || detail.episode_lists || []).map((e) => ({
-        title: e.title || e.episode || 'Episode',
-        slug: e.episodeId || e.slug || ''
-      }));
+          const imgM = html.match(/<div class="fotoanime">[\s\S]*?<img[^>]+src="([^"]+)"/i);
+          if (imgM) poster = imgM[1];
 
-      let totalEpisodes = detail.episodes || detail.total_episode || (episodes.length > 0 ? `${episodes.length} Episode` : '');
-      let poster = detail.poster || detail.thumb || '';
-      let score = detail.score || detail.rating || '';
-      let status = detail.status || '';
-      let studio = detail.studios || detail.studio || '';
-      let finalTitle = detail.title || title || slug.replace(/-/g, ' ');
+          const sinopM = html.match(/<div class="sinopc">([\s\S]*?)<\/div>/i);
+          if (sinopM) synopsis = sinopM[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 
-      if (!synopsis || !totalEpisodes || slug.startsWith('mal-')) {
-        const searchName = slug.startsWith('mal-')
-          ? null
-          : (detail.title || title || slug.replace(/-/g, ' '));
+          const epRegex = /<a href="([^"]*\/episode\/[^"]+)"[^>]*>([^<]+)<\/a>/gi;
+          let em;
+          while ((em = epRegex.exec(html)) !== null) {
+            const epParts = em[1].replace(/\/$/, '').split('/');
+            episodes.push({
+              title: em[2].trim(),
+              slug: `otaku:${epParts[epParts.length - 1]}`
+            });
+          }
+        }
+      }
 
+      // Jika episode Otakudesu kosong, cari otomatis di Consumet Gogoanime (HLS .m3u8)
+      if (episodes.length === 0 && finalTitle) {
+        const cleanName = finalTitle.replace(/\([^)]*\)/g, '').trim();
+        const cSearch = await fetchJsonWithTimeout(
+          CONSUMET_MIRRORS.map((m) => `${m}/${encodeURIComponent(cleanName)}`)
+        );
+        const firstAnime = cSearch?.results?.[0];
+        if (firstAnime?.id) {
+          const cInfo = await fetchJsonWithTimeout(
+            CONSUMET_MIRRORS.map((m) => `${m}/info/${encodeURIComponent(firstAnime.id)}`)
+          );
+          if (Array.isArray(cInfo?.episodes)) {
+            episodes = cInfo.episodes.slice().reverse().map((e) => ({
+              title: `Episode ${e.number}`,
+              slug: `consumet:${e.id}`
+            }));
+          }
+        }
+      }
+
+      // Lengkapi sinopsis, total episode & trailer dari Jikan API
+      if (!synopsis || !totalEpisodes || !poster) {
         const jikanUrl = slug.startsWith('mal-')
           ? `https://api.jikan.moe/v4/anime/${slug.replace('mal-', '')}`
-          : `https://api.jikan.moe/v4/anime?q=${encodeURIComponent(searchName)}&limit=1`;
-
-        const jikanRes = await fetchJsonWithFallback([jikanUrl]);
-        const malItem = Array.isArray(jikanRes?.data) ? jikanRes.data[0] : jikanRes?.data;
-
-        if (malItem) {
-          if (!synopsis && malItem.synopsis) synopsis = malItem.synopsis;
-          if (!totalEpisodes) {
-            totalEpisodes = malItem.episodes ? `${malItem.episodes} Episode` : 'Ongoing (Belum diketahui)';
-          }
-          if (!poster) poster = malItem.images?.jpg?.large_image_url || '';
-          if (!score) score = malItem.score || '-';
-          if (!status) status = malItem.status || 'Ongoing';
-          if (!studio && Array.isArray(malItem.studios) && malItem.studios[0]) {
-            studio = malItem.studios[0].name;
-          }
-          if (!detail.title && malItem.title) finalTitle = malItem.title;
+          : `https://api.jikan.moe/v4/anime?q=${encodeURIComponent(finalTitle)}&limit=1`;
+        const jRes = await fetchJsonWithTimeout([jikanUrl]);
+        const mal = Array.isArray(jRes?.data) ? jRes.data[0] : jRes?.data;
+        if (mal) {
+          if (!synopsis) synopsis = mal.synopsis || '';
+          if (!poster) poster = mal.images?.jpg?.large_image_url || '';
+          if (!totalEpisodes) totalEpisodes = mal.episodes ? `${mal.episodes} Episode` : 'Ongoing';
+          score = mal.score || '-';
+          status = mal.status || 'Ongoing';
+          trailerUrl = mal.trailer?.embed_url || '';
         }
       }
 
@@ -258,67 +296,62 @@ export default async function handler(req, res) {
           title: finalTitle,
           slug: resolvedSlug,
           poster: poster || 'https://placehold.co/300x400?text=No+Poster',
-          synopsis: synopsis || 'Sinopsis belum tersedia untuk judul anime ini.',
-          totalEpisodes: totalEpisodes || 'Ongoing',
-          score: score || '-',
-          status: status || 'Ongoing',
-          studio: studio || '-',
+          synopsis: synopsis || 'Sinopsis belum tersedia.',
+          totalEpisodes: totalEpisodes || `${episodes.length || '?'} Episode`,
+          score,
+          status,
+          trailerUrl,
           episodes
         }
       });
     }
 
-    // 6. RESOLVE SERVER STREAMING TERTENTU (/server/{serverId})
-    if (type === 'server' && serverId) {
-      const srvRes = await fetchJsonWithFallback(
-        OTAKU_SOURCES.map((base) => `${base}/server/${encodeURIComponent(serverId)}`)
-      );
-      return res.status(200).json({
-        success: true,
-        data: {
-          streamUrl: srvRes?.data?.url || srvRes?.url || ''
-        }
-      });
-    }
-
-    // 7. STREAMING EPISODE + DAFTAR PILIHAN MIRROR/RESOLUSI
+    // 6. STREAMING EPISODE (Dukung Otakudesu Embed & Consumet .m3u8)
     if (type === 'episode' && ep) {
-      const encodedEp = encodeURIComponent(ep);
-      const data = await fetchJsonWithFallback(
-        OTAKU_SOURCES.map((base) => `${base}/episode/${encodedEp}`)
-      );
+      // A. Consumet HLS (.m3u8)
+      if (ep.startsWith('consumet:')) {
+        const epId = ep.replace('consumet:', '');
+        const watchData = await fetchJsonWithTimeout(
+          CONSUMET_MIRRORS.map((m) => `${m}/watch/${encodeURIComponent(epId)}`)
+        );
+        const sources = watchData?.sources || [];
+        const bestSource = sources.find((s) => s.quality === '720p')
+          || sources.find((s) => s.quality === 'default')
+          || sources[0];
 
-      const epData = data?.data || {};
-      let streamUrl = epData.defaultStreamingUrl || epData.stream_url || '';
-      const servers = [];
-
-      if (Array.isArray(epData.server?.qualities)) {
-        for (const qItem of epData.server.qualities) {
-          const qualityLabel = qItem.title || 'Auto';
-          for (const srv of (qItem.serverList || [])) {
-            if (srv?.serverId) {
-              servers.push({
-                label: `${srv.title || 'Server'} (${qualityLabel})`,
-                serverId: srv.serverId
-              });
-            }
+        return res.status(200).json({
+          success: true,
+          data: {
+            streamType: 'hls',
+            streamUrl: bestSource?.url || '',
+            servers: sources.map((s) => ({
+              label: `HLS ${s.quality || 'Auto'}`,
+              url: s.url,
+              streamType: 'hls'
+            }))
           }
-        }
+        });
       }
 
-      if (!streamUrl && servers.length > 0) {
-        const srvRes = await fetchJsonWithFallback(
-          OTAKU_SOURCES.map((base) => `${base}/server/${encodeURIComponent(servers[0].serverId)}`)
-        );
-        streamUrl = srvRes?.data?.url || srvRes?.url || '';
+      // B. Otakudesu Direct Embed Iframe
+      const cleanEpSlug = ep.replace('otaku:', '');
+      const epPage = await fetchTextWithTimeout(
+        OTAKU_DOMAINS.map((d) => `${d}/episode/${encodeURIComponent(cleanEpSlug)}/`)
+      );
+
+      let iframeSrc = '';
+      if (epPage) {
+        const iframeM = epPage.text.match(/<div class="responsive-embed-stream">[\s\S]*?<iframe[^>]+src="([^"]+)"/i)
+          || epPage.text.match(/<iframe[^>]+src="(https?:\/\/[^"]+)"/i);
+        if (iframeM) iframeSrc = iframeM[1];
       }
 
       return res.status(200).json({
         success: true,
         data: {
-          title: epData.title || ep,
-          streamUrl,
-          servers
+          streamType: 'iframe',
+          streamUrl: iframeSrc,
+          servers: iframeSrc ? [{ label: 'Server Utama (Sub Indo)', url: iframeSrc, streamType: 'iframe' }] : []
         }
       });
     }
