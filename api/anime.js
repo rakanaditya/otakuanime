@@ -242,16 +242,20 @@ export default async function handler(req, res) {
           const sinopM = html.match(/<div class="sinopc">([\s\S]*?)<\/div>/i);
           if (sinopM) synopsis = sinopM[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 
-          const epRegex = /<a href="([^"]*\/episode\/[^"]+)"[^>]*>([^<]+)<\/a>/gi;
+         const epRegex = /<a href="([^"]*\/episode\/[^"]+)"[^>]*>([^<]+)<\/a>/gi;
+          const seenEpSlugs = new Set();
           let em;
           while ((em = epRegex.exec(html)) !== null) {
             const epParts = em[1].replace(/\/$/, '').split('/');
-            episodes.push({
-              title: em[2].trim(),
-              slug: `otaku:${epParts[epParts.length - 1]}`
-            });
+            const epSlug = epParts[epParts.length - 1];
+            if (epSlug && !seenEpSlugs.has(epSlug)) {
+              seenEpSlugs.add(epSlug);
+              episodes.push({
+                title: em[2].trim(),
+                slug: `otaku:${epSlug}`
+              });
+            }
           }
-        }
       }
 
       // Jika episode Otakudesu kosong, cari otomatis di Consumet Gogoanime (HLS .m3u8)
