@@ -7,637 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@500;700&family=Playfair+Display:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <style>
-    :root {
-      --bg-main: #ededed;
-      --bg-card: #ffffff;
-      --ink-black: #141414;
-      --ink-muted: #5a5a5a;
-      --jp-red: #c8102e;
-      --jp-red-dark: #a30c24;
-      --discord-blurple: #5865f2;
-      --footer-bg: #1e1e22;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    body {
-      background-color: var(--bg-main);
-      color: var(--ink-black);
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      line-height: 1.6;
-      overflow-x: hidden;
-    }
-
-    /* ================= NAVBAR ================= */
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      background: rgba(237, 237, 237, 0.94);
-      backdrop-filter: blur(8px);
-      border-bottom: 1.5px solid var(--ink-black);
-    }
-
-    .nav-container {
-      max-width: 1240px;
-      margin: 0 auto;
-      padding: 14px 24px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      text-decoration: none;
-      color: var(--ink-black);
-      cursor: pointer;
-    }
-
-    .brand-seal {
-      width: 34px;
-      height: 34px;
-      background: var(--jp-red);
-      color: #fff;
-      font-family: 'Noto Serif JP', serif;
-      font-weight: 700;
-      font-size: 18px;
-      display: grid;
-      place-items: center;
-      border-radius: 3px;
-    }
-
-    .brand-name {
-      font-family: 'Playfair Display', serif;
-      font-size: 19px;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-    }
-
-    .nav-links {
-      display: flex;
-      align-items: center;
-      gap: 26px;
-      flex-wrap: wrap;
-    }
-
-    .nav-item {
-      background: none;
-      border: none;
-      cursor: pointer;
-      text-align: center;
-      color: var(--ink-black);
-      position: relative;
-      padding-bottom: 6px;
-      transition: color 0.2s;
-    }
-
-    .nav-item .jp {
-      display: block;
-      font-family: 'Noto Serif JP', serif;
-      font-size: 12px;
-      font-weight: 700;
-    }
-
-    .nav-item .en {
-      display: block;
-      font-size: 11px;
-      color: var(--ink-muted);
-      margin-top: 1px;
-    }
-
-    .nav-item.active::after {
-      content: '';
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: -2px;
-      height: 2.5px;
-      background: var(--jp-red);
-    }
-
-    .nav-item.active .en {
-      color: var(--jp-red);
-      font-weight: 600;
-    }
-
-    .bookmark-badge {
-      display: inline-block;
-      background: var(--jp-red);
-      color: #fff;
-      font-size: 10px;
-      font-weight: 700;
-      padding: 0 6px;
-      border-radius: 999px;
-      margin-top: 2px;
-    }
-
-    /* DISCORD LOGIN / USER BUTTON */
-    .discord-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      background: var(--ink-black);
-      color: #fff;
-      border: 1.5px solid var(--ink-black);
-      padding: 8px 14px;
-      border-radius: 4px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      text-decoration: none;
-      transition: all 0.2s;
-    }
-
-    .discord-btn:hover {
-      background: var(--discord-blurple);
-      border-color: var(--discord-blurple);
-    }
-
-    .user-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      background: #fff;
-      border: 1.5px solid var(--ink-black);
-      box-shadow: 3px 3px 0 var(--ink-black);
-      padding: 5px 12px 5px 6px;
-      border-radius: 4px;
-      cursor: pointer;
-      font-size: 12px;
-      font-weight: 700;
-    }
-
-    .user-chip img {
-      width: 26px;
-      height: 26px;
-      border-radius: 50%;
-      object-fit: cover;
-    }
-
-    /* ================= LAYOUT CONTAINER ================= */
-    .container {
-      max-width: 1120px;
-      margin: 0 auto;
-      padding: 0 24px;
-    }
-
-    /* ================= HERO SECTION ================= */
-    .hero {
-      padding: 72px 0 88px;
-      display: grid;
-      grid-template-columns: 1.15fr 0.85fr;
-      align-items: center;
-      gap: 40px;
-    }
-
-    .hero-eyebrow {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.14em;
-      color: var(--jp-red);
-      text-transform: uppercase;
-      margin-bottom: 14px;
-    }
-
-    .hero-title {
-      font-family: 'Playfair Display', serif;
-      font-size: clamp(48px, 7vw, 84px);
-      font-weight: 800;
-      line-height: 0.98;
-      letter-spacing: -0.02em;
-      margin-bottom: 24px;
-    }
-
-    .hero-desc {
-      max-width: 440px;
-      font-size: 15px;
-      color: #3a3a3a;
-      margin-bottom: 32px;
-    }
-
-    .hero-actions {
-      display: flex;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    .btn-primary {
-      background: var(--jp-red);
-      color: #fff;
-      border: 1.5px solid var(--jp-red);
-      padding: 12px 22px;
-      font-size: 13px;
-      font-weight: 700;
-      border-radius: 3px;
-      cursor: pointer;
-      transition: background 0.2s;
-    }
-
-    .btn-primary:hover {
-      background: var(--jp-red-dark);
-    }
-
-    .btn-outline {
-      background: transparent;
-      color: var(--ink-black);
-      border: 1.5px solid var(--ink-black);
-      padding: 12px 22px;
-      font-size: 13px;
-      font-weight: 700;
-      border-radius: 3px;
-      cursor: pointer;
-      transition: all 0.2s;
-    }
-
-    .btn-outline:hover {
-      background: var(--ink-black);
-      color: #fff;
-    }
-
-    /* HINOMARU RED CIRCLE */
-    .hero-visual {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-    }
-
-    .hinomaru-circle {
-      width: clamp(270px, 32vw, 390px);
-      height: clamp(270px, 32vw, 390px);
-      border-radius: 50%;
-      background: var(--jp-red);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-      box-shadow: 0 24px 60px rgba(200, 16, 46, 0.16);
-    }
-
-    .vertical-jp {
-      writing-mode: vertical-rl;
-      text-orientation: upright;
-      color: #fff;
-      font-family: 'Noto Serif JP', serif;
-      font-size: clamp(26px, 3vw, 36px);
-      font-weight: 700;
-      letter-spacing: 0.22em;
-      line-height: 1.5;
-      user-select: none;
-    }
-
-    /* ================= SECTION HEADERS ================= */
-    .section {
-      padding: 40px 0 64px;
-    }
-
-    .section-header {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      margin-bottom: 28px;
-      flex-wrap: wrap;
-    }
-
-    .jp-badge {
-      background: var(--jp-red);
-      color: #fff;
-      font-family: 'Noto Serif JP', serif;
-      font-size: 12px;
-      font-weight: 700;
-      padding: 4px 10px;
-      border-radius: 3px;
-    }
-
-    .section-title {
-      font-family: 'Playfair Display', serif;
-      font-size: 28px;
-      font-weight: 800;
-    }
-
-    /* ================= SERVICE CARDS (HARD OFFSET SHADOW) ================= */
-    .cards-grid-3 {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 22px;
-    }
-
-    .jp-card {
-      background: var(--bg-card);
-      border: 1.5px solid var(--ink-black);
-      box-shadow: 5px 5px 0 var(--ink-black);
-      padding: 28px 24px;
-      transition: transform 0.15s ease;
-    }
-
-    .jp-card:hover {
-      transform: translate(-2px, -2px);
-    }
-
-    .jp-card-kicker {
-      font-family: 'Noto Serif JP', serif;
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--jp-red);
-      margin-bottom: 8px;
-    }
-
-    .jp-card h3 {
-      font-family: 'Playfair Display', serif;
-      font-size: 21px;
-      font-weight: 700;
-      margin-bottom: 10px;
-    }
-
-    .jp-card p {
-      font-size: 13.5px;
-      color: var(--ink-muted);
-      line-height: 1.65;
-    }
-
-    /* ================= ANIME GRID & SEARCH ================= */
-    .anime-toolbar {
-      display: flex;
-      gap: 10px;
-      margin-bottom: 24px;
-      flex-wrap: wrap;
-    }
-
-    .search-input {
-      flex: 1;
-      min-width: 240px;
-      background: #fff;
-      border: 1.5px solid var(--ink-black);
-      padding: 10px 14px;
-      font-size: 13.5px;
-      font-family: inherit;
-    }
-
-    .anime-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-      gap: 22px;
-    }
-
-    .anime-card {
-      background: #fff;
-      border: 1.5px solid var(--ink-black);
-      box-shadow: 4px 4px 0 var(--ink-black);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-
-    .anime-poster-wrap {
-      position: relative;
-      aspect-ratio: 3 / 4;
-      background: #dcdcdc;
-      overflow: hidden;
-    }
-
-    .anime-poster-wrap img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-
-    .anime-ep-tag {
-      position: absolute;
-      top: 8px;
-      left: 8px;
-      background: var(--jp-red);
-      color: #fff;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 3px 8px;
-      border-radius: 2px;
-    }
-
-    .anime-bm-btn {
-      position: absolute;
-      top: 8px;
-      right: 8px;
-      background: rgba(20, 20, 20, 0.85);
-      color: #fff;
-      border: none;
-      width: 30px;
-      height: 30px;
-      border-radius: 3px;
-      cursor: pointer;
-      font-size: 14px;
-    }
-
-    .anime-bm-btn.saved {
-      background: var(--jp-red);
-    }
-
-    .anime-body {
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      flex: 1;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .anime-title {
-      font-weight: 700;
-      font-size: 14px;
-      line-height: 1.4;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-
-    .anime-meta {
-      font-size: 11.5px;
-      color: var(--ink-muted);
-    }
-
-    .center-action {
-      text-align: center;
-      margin-top: 36px;
-    }
-
-    /* ================= FOOTER ================= */
-    footer {
-      background: var(--footer-bg);
-      color: #d4d4d8;
-      padding: 22px 24px;
-      margin-top: 48px;
-      border-top: 3px solid var(--jp-red);
-    }
-
-    .footer-inner {
-      max-width: 1120px;
-      margin: 0 auto;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      font-size: 12.5px;
-    }
-
-    /* ================= MODAL (DISCORD PROFILE CARD & ANIME PLAYER) ================= */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 15, 20, 0.72);
-      backdrop-filter: blur(4px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 100;
-      padding: 16px;
-    }
-
-    .modal-backdrop.open {
-      display: flex;
-    }
-
-    .modal-box {
-      background: #111214;
-      color: #f2f3f5;
-      border-radius: 16px;
-      width: 100%;
-      max-width: 460px;
-      overflow: hidden;
-      border: 1px solid #2b2d31;
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
-      position: relative;
-    }
-
-    .modal-box.light {
-      background: #fff;
-      color: var(--ink-black);
-      border: 2px solid var(--ink-black);
-      border-radius: 6px;
-      max-width: 780px;
-    }
-
-    .modal-close {
-      position: absolute;
-      top: 12px;
-      right: 12px;
-      z-index: 10;
-      background: rgba(0, 0, 0, 0.6);
-      color: #fff;
-      border: none;
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      cursor: pointer;
-      font-size: 16px;
-    }
-
-    /* DISCORD PROFILE CARD STYLING */
-    .dc-banner {
-      height: 115px;
-      background: #5865f2;
-      background-size: cover;
-      background-position: center;
-    }
-
-    .dc-body {
-      padding: 0 20px 22px;
-      position: relative;
-    }
-
-    .dc-avatar {
-      width: 84px;
-      height: 84px;
-      border-radius: 50%;
-      border: 6px solid #111214;
-      margin-top: -42px;
-      background: #1e1f22;
-      object-fit: cover;
-    }
-
-    .dc-name {
-      font-size: 20px;
-      font-weight: 700;
-      margin-top: 8px;
-    }
-
-    .dc-username {
-      font-size: 13px;
-      color: #b5bac1;
-      margin-bottom: 14px;
-    }
-
-    .dc-roles {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 16px;
-    }
-
-    .dc-role-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: #1e1f22;
-      border: 1px solid #2b2d31;
-      padding: 3px 10px;
-      border-radius: 999px;
-      font-size: 11.5px;
-    }
-
-    .dc-role-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-    }
-
-    .dc-stats-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-      background: #1e1f22;
-      padding: 14px;
-      border-radius: 10px;
-      margin-bottom: 16px;
-    }
-
-    .dc-stat-item span {
-      display: block;
-      font-size: 11px;
-      color: #949ba4;
-    }
-
-    .dc-stat-item strong {
-      font-size: 14px;
-      color: #fff;
-    }
-
-    .tab-view {
-      display: none;
-    }
-
-    .tab-view.active {
-      display: block;
-    }
-
-    @media (max-width: 860px) {
-      .hero {
-        grid-template-columns: 1fr;
-        text-align: left;
-        padding: 42px 0;
-      }
-      .cards-grid-3 {
-        grid-template-columns: 1fr;
-      }
-    }
-  </style>
+  <link rel="stylesheet" href="css/indexhtml.css" />
 </head>
 <body>
 
@@ -673,8 +43,8 @@
         </button>
       </nav>
 
-      <!-- DISCORD AUTH AREA -->
-      <div id="authContainer"></div>
+      <!-- DISCORD AUTH AREA (AVATAR + PROFILE INFO DI BAWAHNYA) -->
+      <div id="authContainer" class="auth-wrapper"></div>
     </div>
   </header>
 
@@ -789,7 +159,7 @@
           <div class="jp-card">
             <div class="jp-card-kicker">Q1 ・ DISCORD LOGIN</div>
             <h3>Kenapa login pakai Discord?</h3>
-            <p>Untuk sinkronisasi kartu profil komunitas Aditya RB, role server, statistik voice/chat, serta verifikasi Linked Role.</p>
+            <p>Untuk sinkronisasi kartu profil komunitas Aditya RB, role server, serta statistik aktivitas member.</p>
           </div>
           <div class="jp-card">
             <div class="jp-card-kicker">Q2 ・ SUMBER ANIME</div>
@@ -830,17 +200,9 @@
   <footer>
     <div class="footer-inner">
       <div class="brand-seal" style="width:26px;height:26px;font-size:14px;">蘭</div>
-      <span>© 2026 Rakan Aditya Official · Dibuat dengan 心</span>
+      <span>© 2026 Rakan Aditya Official · Dibuat dengan 心 (hati)</span>
     </div>
   </footer>
-
-  <!-- MODAL DISCORD PROFILE CARD -->
-  <div class="modal-backdrop" id="profileModal" onclick="if(event.target===this) closeProfileModal()">
-    <div class="modal-box">
-      <button class="modal-close" onclick="closeProfileModal()">✕</button>
-      <div id="profileCardContent" style="padding: 24px; text-align: center;">Memuat kartu profil Discord...</div>
-    </div>
-  </div>
 
   <!-- MODAL STREAMING ANIME -->
   <div class="modal-backdrop" id="animeModal" onclick="if(event.target===this) closeAnimeModal()">
@@ -854,11 +216,12 @@
     // =========================================================================
     // 1. KONFIGURASI DISCORD OAUTH2 (SESUAI api/callback.js)
     // =========================================================================
-    // Ganti CLIENT_ID dengan Discord Application Client ID milikmu
     const DISCORD_CLIENT_ID = '1380868700688613416';
     const REDIRECT_URI = `${window.location.origin}/api/callback`;
 
     let currentUser = null;
+    let profileDataCache = null;
+    let isJustLoggedIn = false;
     let ongoingCache = [];
     let bookmarks = JSON.parse(localStorage.getItem('rakan_anime_bookmarks') || '[]');
 
@@ -870,7 +233,7 @@
         try {
           currentUser = JSON.parse(decodeURIComponent(userParam));
           localStorage.setItem('rakan_discord_user', JSON.stringify(currentUser));
-          // Bersihkan parameter ?user= dari URL agar rapi
+          isJustLoggedIn = true;
           window.history.replaceState({}, document.title, window.location.pathname);
         } catch (e) {
           console.error('Gagal parse user Discord:', e);
@@ -893,8 +256,8 @@
     function logoutDiscord() {
       localStorage.removeItem('rakan_discord_user');
       currentUser = null;
+      profileDataCache = null;
       renderAuthUI();
-      closeProfileModal();
     }
 
     function renderAuthUI() {
@@ -914,38 +277,67 @@
         : 'https://cdn.discordapp.com/embed/avatars/0.png';
 
       container.innerHTML = `
-        <div class="user-chip" onclick="openProfileCard('${currentUser.id}')" title="Lihat Discord Profile Card">
+        <button class="user-avatar-trigger" id="avatarTriggerBtn" onclick="toggleProfileDropdown(event)" title="Lihat Profile Info">
           <img src="${avatarUrl}" alt="Avatar" />
           <span>${currentUser.global_name || currentUser.username}</span>
+          <span class="user-caret">▼</span>
+        </button>
+
+        <div class="profile-dropdown ${isJustLoggedIn ? 'open' : ''}" id="profileDropdown">
+          <div id="profileDropdownContent" style="padding: 20px; text-align: center; font-size: 12.5px; color: #b5bac1;">
+            Memuat Profile Info...
+          </div>
         </div>
       `;
+
+      // Langsung muat profile info dari /api/callback?action=profile_card
+      loadProfileDropdownData(currentUser.id);
     }
 
+    function toggleProfileDropdown(e) {
+      e.stopPropagation();
+      const dropdown = document.getElementById('profileDropdown');
+      if (!dropdown) return;
+      dropdown.classList.toggle('open');
+      if (dropdown.classList.contains('open') && !profileDataCache && currentUser) {
+        loadProfileDropdownData(currentUser.id);
+      }
+    }
+
+    // Tutup panel profile info saat klik di luar area authContainer
+    document.addEventListener('click', (e) => {
+      const authBox = document.getElementById('authContainer');
+      const dropdown = document.getElementById('profileDropdown');
+      if (dropdown && authBox && !authBox.contains(e.target)) {
+        dropdown.classList.remove('open');
+      }
+    });
+
     // =========================================================================
-    // 2. DISCORD PROFILE CARD MODAL (MEMANGGIL /api/callback?action=profile_card)
+    // 2. MUAT PROFILE INFO DI BAWAH AVATAR (/api/callback?action=profile_card)
     // =========================================================================
-    async function openProfileCard(userId) {
-      const modal = document.getElementById('profileModal');
-      const box = document.getElementById('profileCardContent');
-      modal.classList.add('open');
-      box.style.padding = '0';
-      box.innerHTML = '<div style="padding:36px;text-align:center;">Mengambil data Discord Profile Card...</div>';
+    async function loadProfileDropdownData(userId) {
+      const box = document.getElementById('profileDropdownContent');
+      if (!box) return;
 
       try {
         const res = await fetch(`/api/callback?action=profile_card&userId=${encodeURIComponent(userId)}`);
         const json = await res.json();
 
         if (!json.success) throw new Error(json.error || 'Gagal memuat profil');
-        const p = json.profile;
+        profileDataCache = json.profile;
+        const p = profileDataCache;
         const voiceHours = Math.floor((p.stats.voiceSeconds || 0) / 3600);
 
-        const rolesHtml = (p.roles || []).slice(0, 6).map(r => `
+        const rolesHtml = (p.roles || []).slice(0, 5).map(r => `
           <span class="dc-role-pill">
             <span class="dc-role-dot" style="background:${r.color};"></span>
             ${r.name}
           </span>
         `).join('');
 
+        box.style.padding = '0';
+        box.style.textAlign = 'left';
         box.innerHTML = `
           <div class="dc-banner" style="background-color:${p.accentColor}; ${p.bannerUrl ? `background-image:url('${p.bannerUrl}')` : ''}"></div>
           <div class="dc-body">
@@ -974,24 +366,29 @@
               </div>
             </div>
 
-            <div style="display:flex;gap:8px;justify-content:space-between;">
-              <a href="/api/callback?action=verify" class="btn-primary" style="text-decoration:none;flex:1;text-align:center;">Verify Linked Role</a>
-              <button onclick="logoutDiscord()" class="btn-outline" style="color:#fff;border-color:#4f545c;">Logout</button>
+            <div class="dc-actions">
+              <button onclick="logoutDiscord()" class="btn-logout">Logout Discord</button>
             </div>
           </div>
         `;
       } catch (err) {
+        const fallbackAvatar = currentUser.avatar
+          ? `https://cdn.discordapp.com/avatars/${currentUser.id}/${currentUser.avatar}.png?size=128`
+          : 'https://cdn.discordapp.com/embed/avatars/0.png';
+
+        box.style.padding = '16px';
+        box.style.textAlign = 'left';
         box.innerHTML = `
-          <div style="padding:28px;text-align:center;">
-            <p style="margin-bottom:14px;color:#f87171;">${err.message}</p>
-            <button onclick="logoutDiscord()" class="btn-primary">Logout Akun</button>
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+            <img src="${fallbackAvatar}" style="width:44px;height:44px;border-radius:50%;" />
+            <div>
+              <div style="font-weight:700;color:#fff;font-size:14px;">${currentUser.global_name || currentUser.username}</div>
+              <div style="font-size:11.5px;color:#949ba4;">@${currentUser.username}</div>
+            </div>
           </div>
+          <button onclick="logoutDiscord()" class="btn-logout">Logout Discord</button>
         `;
       }
-    }
-
-    function closeProfileModal() {
-      document.getElementById('profileModal').classList.remove('open');
     }
 
     // =========================================================================
