@@ -1,4 +1,4 @@
-// api/anime.js - Otakudesu Multi-Mirror Scraper + Jikan MAL Auto-Fallback
+// api/anime.js - Otakudesu Multi-Mirror Scraper + Auto-Resolve Streaming + Jikan Fallback
 const OTAKU_SOURCES = [
   'https://wajik-anime-api.vercel.app/otakudesu',
   'https://api.sansekai.my.id/api/anime/otakudesu',
@@ -59,7 +59,7 @@ function normalizeAnimeList(rawList, defaultStatus = 'Ongoing') {
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
-  const { type = 'ongoing', q = '', slug = '', ep = '', title = '', page = '1' } = req.query;
+  const { type = 'ongoing', q = '', slug = '', ep = '', serverId = '', title = '', page = '1' } = req.query;
   const p = encodeURIComponent(page);
 
   try {
@@ -184,11 +184,25 @@ export default async function handler(req, res) {
       return res.status(200).json({ success: true, data: list });
     }
 
-    // 5. DETAIL ANIME (TOTAL EPS + SINOPSIS + EPISODE LIST + AUTO-FALLBACK API)
+    // 5. DETAIL ANIME + AUTO-RESOLVE DAFTAR EPISODE STREAMING
     if (type === 'detail' && slug) {
       let detail = {};
-      if (!slug.startsWith('mal-')) {
-        const encodedSlug = encodeURIComponent(slug);
+      let resolvedSlug = slug;
+
+      // Jika slug berasal dari MAL (mal-xxxx), cari dulu slug Otakudesu-nya berdasarkan judul
+      if (slug.startsWith('mal-') && title) {
+        const cleanTitle = title.replace(/\([^)]*\)/g, '').trim();
+        const searchRes = await fetchJsonWithFallback(
+          OTAKU_SOURCES.map((base) => `${base}/search?q=${encodeURIComponent(cleanTitle)}`)
+        );
+        const matched = extractArray(searchRes)[0];
+        if (matched && (matched.animeId || matched.slug)) {
+          resolvedSlug = matched.animeId || matched.slug;
+        }
+      }
+
+      if (!resolvedSlug.startsWith('mal-')) {
+        const encodedSlug = encodeURIComponent(resolvedSlug);
         const data = await fetchJsonWithFallback(
           OTAKU_SOURCES.map((base) => `${base}/anime/${encodedSlug}`)
         );
@@ -242,6 +256,7 @@ export default async function handler(req, res) {
         success: true,
         data: {
           title: finalTitle,
+          slug: resolvedSlug,
           poster: poster || 'https://placehold.co/300x400?text=No+Poster',
           synopsis: synopsis || 'Sinopsis belum tersedia untuk judul anime ini.',
           totalEpisodes: totalEpisodes || 'Ongoing',
@@ -253,7 +268,20 @@ export default async function handler(req, res) {
       });
     }
 
-    // 6. STREAMING EPISODE
+    // 6. RESOLVE SERVER STREAMING TERTENTU (/server/{serverId})
+    if (type === 'server' && serverId) {
+      const srvRes = await fetchJsonWithFallback(
+        OTAKU_SOURCES.map((base) => `${base}/server/${encodeURIComponent(serverId)}`)
+      );
+      return res.status(200).json({
+        success: true,
+        data: {
+          streamUrl: srvRes?.data?.url || srvRes?.url || ''
+        }
+      });
+    }
+
+    // 7. STREAMING EPISODE + DAFTAR PILIHAN MIRROR/RESOLUSI
     if (type === 'episode' && ep) {
       const encodedEp = encodeURIComponent(ep);
       const data = await fetchJsonWithFallback(
@@ -262,27 +290,35 @@ export default async function handler(req, res) {
 
       const epData = data?.data || {};
       let streamUrl = epData.defaultStreamingUrl || epData.stream_url || '';
+      const servers = [];
 
-      if (!streamUrl && Array.isArray(epData.server?.qualities)) {
+      if (Array.isArray(epData.server?.qualities)) {
         for (const qItem of epData.server.qualities) {
-          const firstSrv = (qItem.serverList || [])[0];
-          if (firstSrv?.serverId) {
-            const srvRes = await fetchJsonWithFallback(
-              OTAKU_SOURCES.map((base) => `${base}/server/${encodeURIComponent(firstSrv.serverId)}`)
-            );
-            if (srvRes?.data?.url) {
-              streamUrl = srvRes.data.url;
-              break;
+          const qualityLabel = qItem.title || 'Auto';
+          for (const srv of (qItem.serverList || [])) {
+            if (srv?.serverId) {
+              servers.push({
+                label: `${srv.title || 'Server'} (${qualityLabel})`,
+                serverId: srv.serverId
+              });
             }
           }
         }
+      }
+
+      if (!streamUrl && servers.length > 0) {
+        const srvRes = await fetchJsonWithFallback(
+          OTAKU_SOURCES.map((base) => `${base}/server/${encodeURIComponent(servers[0].serverId)}`)
+        );
+        streamUrl = srvRes?.data?.url || srvRes?.url || '';
       }
 
       return res.status(200).json({
         success: true,
         data: {
           title: epData.title || ep,
-          streamUrl
+          streamUrl,
+          servers
         }
       });
     }
