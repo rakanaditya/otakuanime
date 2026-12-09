@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rakan Aditya — Otakuanime & Portofolio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@500;700&family=Playfair+Display:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-main: #ededed;
+      --bg-card: #ffffff;
+      --ink-black: #141414;
+      --ink-muted: #5a5a5a;
+      --jp-red: #c8102e;
+      --jp-red-dark: #a30c24;
+      --discord-blurple: #5865f2;
+      --footer-bg: #1e1e22;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--ink-black);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* ================= NAVBAR ================= */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(237, 237, 237, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1.5px solid var(--ink-black);
+    }
+
+    .nav-container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--ink-black);
+      cursor: pointer;
+    }
+
+    .brand-seal {
+      width: 34px;
+      height: 34px;
+      background: var(--jp-red);
+      color: #fff;
+      font-family: 'Noto Serif JP', serif;
+      font-weight: 700;
+      font-size: 18px;
+      display: grid;
+      place-items: center;
+      border-radius: 3px;
+    }
+
+    .brand-name {
+      font-family: 'Playfair Display', serif;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 26px;
+      flex-wrap: wrap;
+    }
+
+    .nav-item {
+      background: none;
+      border: none;
+      cursor: pointer;
+      text-align: center;
+      color: var(--ink-black);
+      position: relative;
+      padding-bottom: 6px;
+      transition: color 0.2s;
+    }
+
+    .nav-item .jp {
+      display: block;
+      font-family: 'Noto Serif JP', serif;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .nav-item .en {
+      display: block;
+      font-size: 11px;
+      color: var(--ink-muted);
+      margin-top: 1px;
+    }
+
+    .nav-item.active::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -2px;
+      height: 2.5px;
+      background: var(--jp-red);
+    }
+
+    .nav-item.active .en {
+      color: var(--jp-red);
+      font-weight: 600;
+    }
+
+    .bookmark-badge {
+      display: inline-block;
+      background: var(--jp-red);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 0 6px;
+      border-radius: 999px;
+      margin-top: 2px;
+    }
+
+    /* DISCORD LOGIN / USER BUTTON */
+    .discord-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--ink-black);
+      color: #fff;
+      border: 1.5px solid var(--ink-black);
+      padding: 8px 14px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.2s;
+    }
+
+    .discord-btn:hover {
+      background: var(--discord-blurple);
+      border-color: var(--discord-blurple);
+    }
+
+    .user-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #fff;
+      border: 1.5px solid var(--ink-black);
+      box-shadow: 3px 3px 0 var(--ink-black);
+      padding: 5px 12px 5px 6px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .user-chip img {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      object-fit: cover;
+    }
+
+    /* ================= LAYOUT CONTAINER ================= */
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* ================= HERO SECTION ================= */
+    .hero {
+      padding: 72px 0 88px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      align-items: center;
+      gap: 40px;
+    }
+
+    .hero-eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--jp-red);
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+
+    .hero-title {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(48px, 7vw, 84px);
+      font-weight: 800;
+      line-height: 0.98;
+      letter-spacing: -0.02em;
+      margin-bottom: 24px;
+    }
+
+    .hero-desc {
+      max-width: 440px;
+      font-size: 15px;
+      color: #3a3a3a;
+      margin-bottom: 32px;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      background: var(--jp-red);
+      color: #fff;
+      border: 1.5px solid var(--jp-red);
+      padding: 12px 22px;
+      font-size: 13px;
+      font-weight: 700;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-primary:hover {
+      background: var(--jp-red-dark);
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--ink-black);
+      border: 1.5px solid var(--ink-black);
+      padding: 12px 22px;
+      font-size: 13px;
+      font-weight: 700;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-outline:hover {
+      background: var(--ink-black);
+      color: #fff;
+    }
+
+    /* HINOMARU RED CIRCLE */
+    .hero-visual {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .hinomaru-circle {
+      width: clamp(270px, 32vw, 390px);
+      height: clamp(270px, 32vw, 390px);
+      border-radius: 50%;
+      background: var(--jp-red);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      box-shadow: 0 24px 60px rgba(200, 16, 46, 0.16);
+    }
+
+    .vertical-jp {
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      color: #fff;
+      font-family: 'Noto Serif JP', serif;
+      font-size: clamp(26px, 3vw, 36px);
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      line-height: 1.5;
+      user-select: none;
+    }
+
+    /* ================= SECTION HEADERS ================= */
+    .section {
+      padding: 40px 0 64px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+    }
+
+    .jp-badge {
+      background: var(--jp-red);
+      color: #fff;
+      font-family: 'Noto Serif JP', serif;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 3px;
+    }
+
+    .section-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 28px;
+      font-weight: 800;
+    }
+
+    /* ================= SERVICE CARDS (HARD OFFSET SHADOW) ================= */
+    .cards-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 22px;
+    }
+
+    .jp-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--ink-black);
+      box-shadow: 5px 5px 0 var(--ink-black);
+      padding: 28px 24px;
+      transition: transform 0.15s ease;
+    }
+
+    .jp-card:hover {
+      transform: translate(-2px, -2px);
+    }
+
+    .jp-card-kicker {
+      font-family: 'Noto Serif JP', serif;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--jp-red);
+      margin-bottom: 8px;
+    }
+
+    .jp-card h3 {
+      font-family: 'Playfair Display', serif;
+      font-size: 21px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .jp-card p {
+      font-size: 13.5px;
+      color: var(--ink-muted);
+      line-height: 1.65;
+    }
+
+    /* ================= ANIME GRID & SEARCH ================= */
+    .anime-toolbar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    .search-input {
+      flex: 1;
+      min-width: 240px;
+      background: #fff;
+      border: 1.5px solid var(--ink-black);
+      padding: 10px 14px;
+      font-size: 13.5px;
+      font-family: inherit;
+    }
+
+    .anime-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 22px;
+    }
+
+    .anime-card {
+      background: #fff;
+      border: 1.5px solid var(--ink-black);
+      box-shadow: 4px 4px 0 var(--ink-black);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .anime-poster-wrap {
+      position: relative;
+      aspect-ratio: 3 / 4;
+      background: #dcdcdc;
+      overflow: hidden;
+    }
+
+    .anime-poster-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .anime-ep-tag {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: var(--jp-red);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 2px;
+    }
+
+    .anime-bm-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: rgba(20, 20, 20, 0.85);
+      color: #fff;
+      border: none;
+      width: 30px;
+      height: 30px;
+      border-radius: 3px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .anime-bm-btn.saved {
+      background: var(--jp-red);
+    }
+
+    .anime-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .anime-title {
+      font-weight: 700;
+      font-size: 14px;
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .anime-meta {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+
+    .center-action {
+      text-align: center;
+      margin-top: 36px;
+    }
+
+    /* ================= FOOTER ================= */
+    footer {
+      background: var(--footer-bg);
+      color: #d4d4d8;
+      padding: 22px 24px;
+      margin-top: 48px;
+      border-top: 3px solid var(--jp-red);
+    }
+
+    .footer-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 12.5px;
+    }
+
+    /* ================= MODAL (DISCORD PROFILE CARD & ANIME PLAYER) ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 15, 20, 0.72);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #111214;
+      color: #f2f3f5;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 460px;
+      overflow: hidden;
+      border: 1px solid #2b2d31;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+      position: relative;
+    }
+
+    .modal-box.light {
+      background: #fff;
+      color: var(--ink-black);
+      border: 2px solid var(--ink-black);
+      border-radius: 6px;
+      max-width: 780px;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 10;
+      background: rgba(0, 0, 0, 0.6);
+      color: #fff;
+      border: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    /* DISCORD PROFILE CARD STYLING */
+    .dc-banner {
+      height: 115px;
+      background: #5865f2;
+      background-size: cover;
+      background-position: center;
+    }
+
+    .dc-body {
+      padding: 0 20px 22px;
+      position: relative;
+    }
+
+    .dc-avatar {
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      border: 6px solid #111214;
+      margin-top: -42px;
+      background: #1e1f22;
+      object-fit: cover;
+    }
+
+    .dc-name {
+      font-size: 20px;
+      font-weight: 700;
+      margin-top: 8px;
+    }
+
+    .dc-username {
+      font-size: 13px;
+      color: #b5bac1;
+      margin-bottom: 14px;
+    }
+
+    .dc-roles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .dc-role-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #1e1f22;
+      border: 1px solid #2b2d31;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+    }
+
+    .dc-role-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .dc-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      background: #1e1f22;
+      padding: 14px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+    }
+
+    .dc-stat-item span {
+      display: block;
+      font-size: 11px;
+      color: #949ba4;
+    }
+
+    .dc-stat-item strong {
+      font-size: 14px;
+      color: #fff;
+    }
+
+    .tab-view {
+      display: none;
+    }
+
+    .tab-view.active {
+      display: block;
+    }
+
+    @media (max-width: 860px) {
+      .hero {
+        grid-template-columns: 1fr;
+        text-align: left;
+        padding: 42px 0;
+      }
+      .cards-grid-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <header>
+    <div class="nav-container">
+      <div class="brand" onclick="switchTab('home')">
+        <div class="brand-seal">蘭</div>
+        <span class="brand-name">Rakan Aditya</span>
+      </div>
+
+      <nav class="nav-links">
+        <button class="nav-item active" data-tab="home" onclick="switchTab('home')">
+          <span class="jp">ホーム</span>
+          <span class="en">Home</span>
+        </button>
+        <button class="nav-item" data-tab="anime" onclick="switchTab('anime')">
+          <span class="jp">アニメ</span>
+          <span class="en">Anime</span>
+        </button>
+        <button class="nav-item" data-tab="bookmark" onclick="switchTab('bookmark')">
+          <span class="jp">しおり</span>
+          <span class="en">Bookmark</span>
+          <span class="bookmark-badge" id="bookmarkCount">0</span>
+        </button>
+        <button class="nav-item" data-tab="faq" onclick="switchTab('faq')">
+          <span class="jp">質問</span>
+          <span class="en">FAQ</span>
+        </button>
+        <button class="nav-item" data-tab="about" onclick="switchTab('about')">
+          <span class="jp">私について</span>
+          <span class="en">About</span>
+        </button>
+      </nav>
+
+      <!-- DISCORD AUTH AREA -->
+      <div id="authContainer"></div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ================= TAB 1: HOME ================= -->
+    <div id="tab-home" class="tab-view active">
+      <section class="hero">
+        <div>
+          <div class="hero-eyebrow">ようこそ ・ SELAMAT DATANG</div>
+          <h1 class="hero-title">Rakan<br>Aditya</h1>
+          <p class="hero-desc">
+            Kreator digital dari Jawa Barat, Indonesia. Saya merancang desain dan website yang tenang, rapi, dan penuh detail, dengan jiwa estetika Jepang.
+          </p>
+          <div class="hero-actions">
+            <button class="btn-primary" onclick="switchTab('anime')">Jelajahi Anime</button>
+            <button class="btn-outline" onclick="switchTab('about')">Kenali saya</button>
+          </div>
+        </div>
+
+        <div class="hero-visual">
+          <div class="hinomaru-circle">
+            <div class="vertical-jp">ポートフォリオ</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- YANG SAYA KERJAKAN -->
+      <section class="section">
+        <div class="section-header">
+          <span class="jp-badge">仕事</span>
+          <h2 class="section-title">Yang saya kerjakan</h2>
+        </div>
+
+        <div class="cards-grid-3">
+          <div class="jp-card">
+            <div class="jp-card-kicker">デザイン</div>
+            <h3>Desain Visual</h3>
+            <p>Poster, konten sosial media, dan identitas visual dengan ruang kosong yang lega dan tipografi tegas.</p>
+          </div>
+          <div class="jp-card">
+            <div class="jp-card-kicker">ウェブ</div>
+            <h3>Website</h3>
+            <p>Halaman profil dan portofolio yang responsif, cepat, dan nyaman dibuka di ponsel.</p>
+          </div>
+          <div class="jp-card">
+            <div class="jp-card-kicker">コンテンツ</div>
+            <h3>Konten Kreatif</h3>
+            <p>Ide dan cerita visual, dari budaya pop sampai anime, dikemas rapi untuk audiens.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SEDANG TAYANG (PREVIEW OTAKUDESU API) -->
+      <section class="section">
+        <div class="section-header">
+          <span class="jp-badge">放送中</span>
+          <h2 class="section-title">Sedang tayang</h2>
+        </div>
+
+        <div id="homeAnimeStatus" style="color: var(--ink-muted); font-size: 14px; margin-bottom: 16px;">
+          Memuat daftar anime terbaru dari Otakudesu...
+        </div>
+        <div class="anime-grid" id="homeAnimeGrid"></div>
+
+        <div class="center-action">
+          <button class="btn-outline" onclick="switchTab('anime')">Lihat semua anime →</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- ================= TAB 2: ANIME CATALOG ================= -->
+    <div id="tab-anime" class="tab-view">
+      <section class="section">
+        <div class="section-header">
+          <span class="jp-badge">アニメ一覧</span>
+          <h2 class="section-title">Katalog Otakuanime (Sub Indo)</h2>
+        </div>
+
+        <form class="anime-toolbar" onsubmit="handleSearchAnime(event)">
+          <input type="text" id="searchAnimeInput" class="search-input" placeholder="Cari judul anime (contoh: One Piece, Solo Leveling, Naruto)..." />
+          <button type="submit" class="btn-primary">Cari Anime</button>
+          <button type="button" class="btn-outline" onclick="loadOngoingAnime()">Reset Ongoing</button>
+        </form>
+
+        <div id="catalogStatus" style="color: var(--ink-muted); font-size: 14px; margin-bottom: 16px;"></div>
+        <div class="anime-grid" id="catalogAnimeGrid"></div>
+      </section>
+    </div>
+
+    <!-- ================= TAB 3: BOOKMARK ================= -->
+    <div id="tab-bookmark" class="tab-view">
+      <section class="section">
+        <div class="section-header">
+          <span class="jp-badge">しおり</span>
+          <h2 class="section-title">Anime Tersimpan (Bookmark)</h2>
+        </div>
+        <div id="bookmarkEmpty" style="color: var(--ink-muted); font-size: 14px;">
+          Belum ada anime yang disimpan. Klik ikon ☆ pada kartu anime untuk menambahkannya.
+        </div>
+        <div class="anime-grid" id="bookmarkAnimeGrid"></div>
+      </section>
+    </div>
+
+    <!-- ================= TAB 4: FAQ ================= -->
+    <div id="tab-faq" class="tab-view">
+      <section class="section">
+        <div class="section-header">
+          <span class="jp-badge">質問</span>
+          <h2 class="section-title">Pertanyaan Umum (FAQ)</h2>
+        </div>
+        <div class="cards-grid-3">
+          <div class="jp-card">
+            <div class="jp-card-kicker">Q1 ・ DISCORD LOGIN</div>
+            <h3>Kenapa login pakai Discord?</h3>
+            <p>Untuk sinkronisasi kartu profil komunitas Aditya RB, role server, statistik voice/chat, serta verifikasi Linked Role.</p>
+          </div>
+          <div class="jp-card">
+            <div class="jp-card-kicker">Q2 ・ SUMBER ANIME</div>
+            <h3>Dari mana data anime berasal?</h3>
+            <p>Data jadwal tayang, episode, dan streaming diambil secara real-time melalui proxy API Otakudesu.</p>
+          </div>
+          <div class="jp-card">
+            <div class="jp-card-kicker">Q3 ・ BOOKMARK</div>
+            <h3>Apakah bookmark tersimpan?</h3>
+            <p>Ya, daftar anime favoritmu tersimpan otomatis di browser dan terhubung dengan akunmu.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ================= TAB 5: ABOUT ================= -->
+    <div id="tab-about" class="tab-view">
+      <section class="section">
+        <div class="section-header">
+          <span class="jp-badge">私について</span>
+          <h2 class="section-title">Tentang Rakan Aditya</h2>
+        </div>
+        <div class="jp-card" style="max-width: 720px;">
+          <div class="jp-card-kicker">プロフィール ・ JAWA BARAT, INDONESIA</div>
+          <h3>Desain Minimalis & Komunitas Anime</h3>
+          <p style="margin-bottom: 14px;">
+            Halo! Saya Rakan Aditya, kreator digital dan pengembang web yang memadukan estetika tipografi Jepang dengan teknologi web modern.
+          </p>
+          <p>
+            Website ini menggabungkan portofolio personal, katalog streaming anime subtitle Indonesia, serta portal komunitas Discord Aditya RB Community.
+          </p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-inner">
+      <div class="brand-seal" style="width:26px;height:26px;font-size:14px;">蘭</div>
+      <span>© 2026 Rakan Aditya Official · Dibuat dengan 心 (hati)</span>
+    </div>
+  </footer>
+
+  <!-- MODAL DISCORD PROFILE CARD -->
+  <div class="modal-backdrop" id="profileModal" onclick="if(event.target===this) closeProfileModal()">
+    <div class="modal-box">
+      <button class="modal-close" onclick="closeProfileModal()">✕</button>
+      <div id="profileCardContent" style="padding: 24px; text-align: center;">Memuat kartu profil Discord...</div>
+    </div>
+  </div>
+
+  <!-- MODAL STREAMING ANIME -->
+  <div class="modal-backdrop" id="animeModal" onclick="if(event.target===this) closeAnimeModal()">
+    <div class="modal-box light">
+      <button class="modal-close" onclick="closeAnimeModal()">✕</button>
+      <div id="animeModalContent" style="padding: 24px;">Memuat detail anime...</div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. KONFIGURASI DISCORD OAUTH2 (SESUAI api/callback.js)
+    // =========================================================================
+    // Ganti CLIENT_ID dengan Discord Application Client ID milikmu
+    const DISCORD_CLIENT_ID = '1343195467229495336';
+    const REDIRECT_URI = `${window.location.origin}/api/callback`;
+
+    let currentUser = null;
+    let ongoingCache = [];
+    let bookmarks = JSON.parse(localStorage.getItem('rakan_anime_bookmarks') || '[]');
+
+    function initAuth() {
+      const params = new URLSearchParams(window.location.search);
+      const userParam = params.get('user');
+
+      if (userParam) {
+        try {
+          currentUser = JSON.parse(decodeURIComponent(userParam));
+          localStorage.setItem('rakan_discord_user', JSON.stringify(currentUser));
+          // Bersihkan parameter ?user= dari URL agar rapi
+          window.history.replaceState({}, document.title, window.location.pathname);
+        } catch (e) {
+          console.error('Gagal parse user Discord:', e);
+        }
+      } else {
+        const saved = localStorage.getItem('rakan_discord_user');
+        if (saved) {
+          try { currentUser = JSON.parse(saved); } catch (_) {}
+        }
+      }
+
+      renderAuthUI();
+    }
+
+    function loginWithDiscord() {
+      const authUrl = `https://discord.com/api/oauth2/authorize?client_id=${DISCORD_CLIENT_ID}&redirect_uri=${encodeURIComponent(REDIRECT_URI)}&response_type=code&scope=identify`;
+      window.location.href = authUrl;
+    }
+
+    function logoutDiscord() {
+      localStorage.removeItem('rakan_discord_user');
+      currentUser = null;
+      renderAuthUI();
+      closeProfileModal();
+    }
+
+    function renderAuthUI() {
+      const container = document.getElementById('authContainer');
+      if (!currentUser) {
+        container.innerHTML = `
+          <button class="discord-btn" onclick="loginWithDiscord()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028z"/></svg>
+            Login Discord
+          </button>
+        `;
+        return;
+      }
+
+      const avatarUrl = currentUser.avatar
+        ? `https://cdn.discordapp.com/avatars/${currentUser.id}/${currentUser.avatar}.png?size=128`
+        : 'https://cdn.discordapp.com/embed/avatars/0.png';
+
+      container.innerHTML = `
+        <div class="user-chip" onclick="openProfileCard('${currentUser.id}')" title="Lihat Discord Profile Card">
+          <img src="${avatarUrl}" alt="Avatar" />
+          <span>${currentUser.global_name || currentUser.username}</span>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 2. DISCORD PROFILE CARD MODAL (MEMANGGIL /api/callback?action=profile_card)
+    // =========================================================================
+    async function openProfileCard(userId) {
+      const modal = document.getElementById('profileModal');
+      const box = document.getElementById('profileCardContent');
+      modal.classList.add('open');
+      box.style.padding = '0';
+      box.innerHTML = '<div style="padding:36px;text-align:center;">Mengambil data Discord Profile Card...</div>';
+
+      try {
+        const res = await fetch(`/api/callback?action=profile_card&userId=${encodeURIComponent(userId)}`);
+        const json = await res.json();
+
+        if (!json.success) throw new Error(json.error || 'Gagal memuat profil');
+        const p = json.profile;
+        const voiceHours = Math.floor((p.stats.voiceSeconds || 0) / 3600);
+
+        const rolesHtml = (p.roles || []).slice(0, 6).map(r => `
+          <span class="dc-role-pill">
+            <span class="dc-role-dot" style="background:${r.color};"></span>
+            ${r.name}
+          </span>
+        `).join('');
+
+        box.innerHTML = `
+          <div class="dc-banner" style="background-color:${p.accentColor}; ${p.bannerUrl ? `background-image:url('${p.bannerUrl}')` : ''}"></div>
+          <div class="dc-body">
+            <img class="dc-avatar" src="${p.avatarUrl}" alt="${p.displayName}" />
+            <div class="dc-name">${p.displayName}</div>
+            <div class="dc-username">@${p.username}</div>
+
+            <div class="dc-roles">${rolesHtml}</div>
+
+            <div class="dc-stats-grid">
+              <div class="dc-stat-item">
+                <span>Total Donasi</span>
+                <strong>Rp ${(p.stats.totalDonationRp || 0).toLocaleString('id-ID')}</strong>
+              </div>
+              <div class="dc-stat-item">
+                <span>Server Boost</span>
+                <strong>${p.stats.boostCount || 0}x ${p.stats.boostRank ? `(#${p.stats.boostRank})` : ''}</strong>
+              </div>
+              <div class="dc-stat-item">
+                <span>Voice Aktif</span>
+                <strong>${voiceHours} Jam ${p.stats.voiceRank ? `(#${p.stats.voiceRank})` : ''}</strong>
+              </div>
+              <div class="dc-stat-item">
+                <span>Total Pesan</span>
+                <strong>${(p.stats.messageCount || 0).toLocaleString('id-ID')}</strong>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:8px;justify-content:space-between;">
+              <a href="/api/callback?action=verify" class="btn-primary" style="text-decoration:none;flex:1;text-align:center;">Verify Linked Role</a>
+              <button onclick="logoutDiscord()" class="btn-outline" style="color:#fff;border-color:#4f545c;">Logout</button>
+            </div>
+          </div>
+        `;
+      } catch (err) {
+        box.innerHTML = `
+          <div style="padding:28px;text-align:center;">
+            <p style="margin-bottom:14px;color:#f87171;">${err.message}</p>
+            <button onclick="logoutDiscord()" class="btn-primary">Logout Akun</button>
+          </div>
+        `;
+      }
+    }
+
+    function closeProfileModal() {
+      document.getElementById('profileModal').classList.remove('open');
+    }
+
+    // =========================================================================
+    // 3. TAB NAVIGATION & BOOKMARK SYSTEM
+    // =========================================================================
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-view').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+
+      document.getElementById(`tab-${tabName}`).classList.add('active');
+      const activeBtn = document.querySelector(`.nav-item[data-tab="${tabName}"]`);
+      if (activeBtn) activeBtn.classList.add('active');
+
+      if (tabName === 'bookmark') renderBookmarks();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function updateBookmarkBadge() {
+      document.getElementById('bookmarkCount').textContent = bookmarks.length;
+    }
+
+    function toggleBookmark(encodedAnime) {
+      const anime = JSON.parse(decodeURIComponent(encodedAnime));
+      const idx = bookmarks.findIndex(b => b.slug === anime.slug);
+      if (idx >= 0) {
+        bookmarks.splice(idx, 1);
+      } else {
+        bookmarks.push(anime);
+      }
+      localStorage.setItem('rakan_anime_bookmarks', JSON.stringify(bookmarks));
+      updateBookmarkBadge();
+      renderAnimeCards(ongoingCache.slice(0, 4), 'homeAnimeGrid');
+      renderAnimeCards(ongoingCache, 'catalogAnimeGrid');
+      renderBookmarks();
+    }
+
+    function renderBookmarks() {
+      const emptyEl = document.getElementById('bookmarkEmpty');
+      emptyEl.style.display = bookmarks.length === 0 ? 'block' : 'none';
+      renderAnimeCards(bookmarks, 'bookmarkAnimeGrid');
+    }
+
+    // =========================================================================
+    // 4. FREE API OTAKUDESU INTEGRATION (/api/anime)
+    // =========================================================================
+    function renderAnimeCards(list, targetElementId) {
+      const grid = document.getElementById(targetElementId);
+      if (!grid) return;
+
+      grid.innerHTML = list.map(anime => {
+        const isSaved = bookmarks.some(b => b.slug === anime.slug);
+        const encoded = encodeURIComponent(JSON.stringify(anime));
+        return `
+          <div class="anime-card">
+            <div class="anime-poster-wrap">
+              <img src="${anime.poster || 'https://placehold.co/300x400?text=Anime'}" alt="${anime.title}" loading="lazy" />
+              <span class="anime-ep-tag">${anime.episode}</span>
+              <button class="anime-bm-btn ${isSaved ? 'saved' : ''}" onclick="toggleBookmark('${encoded}')" title="Simpan Bookmark">
+                ${isSaved ? '★' : '☆'}
+              </button>
+            </div>
+            <div class="anime-body">
+              <div>
+                <div class="anime-title">${anime.title}</div>
+                <div class="anime-meta">${anime.releaseDay} • ⭐ ${anime.score}</div>
+              </div>
+              <button class="btn-outline" style="width:100%;padding:8px;font-size:12px;" onclick="openAnimeDetail('${anime.slug}')">
+                Tonton Sekarang
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function loadOngoingAnime() {
+      const homeStatus = document.getElementById('homeAnimeStatus');
+      const catStatus = document.getElementById('catalogStatus');
+      homeStatus.textContent = 'Memuat jadwal anime terbaru...';
+      catStatus.textContent = 'Memuat katalog anime...';
+
+      try {
+        const res = await fetch('/api/anime?type=ongoing');
+        const json = await res.json();
+
+        if (json.success && Array.isArray(json.data) && json.data.length > 0) {
+          ongoingCache = json.data;
+          homeStatus.style.display = 'none';
+          catStatus.textContent = `Menampilkan ${ongoingCache.length} anime sedang tayang:`;
+          renderAnimeCards(ongoingCache.slice(0, 4), 'homeAnimeGrid');
+          renderAnimeCards(ongoingCache, 'catalogAnimeGrid');
+        } else {
+          throw new Error('Data anime kosong');
+        }
+      } catch (err) {
+        homeStatus.style.display = 'block';
+        homeStatus.textContent = 'Gagal memuat data anime. Buka menu Anime untuk mencoba lagi.';
+        catStatus.textContent = 'Gagal terhubung ke server Otakudesu. Silakan coba beberapa saat lagi.';
+      }
+    }
+
+    async function handleSearchAnime(e) {
+      e.preventDefault();
+      const q = document.getElementById('searchAnimeInput').value.trim();
+      if (!q) return loadOngoingAnime();
+
+      const catStatus = document.getElementById('catalogStatus');
+      catStatus.textContent = `Mencari "${q}"...`;
+
+      try {
+        const res = await fetch(`/api/anime?type=search&q=${encodeURIComponent(q)}`);
+        const json = await res.json();
+        if (json.success && json.data.length > 0) {
+          catStatus.textContent = `Hasil pencarian untuk "${q}" (${json.data.length} ditemukan):`;
+          renderAnimeCards(json.data, 'catalogAnimeGrid');
+        } else {
+          catStatus.textContent = `Tidak ditemukan anime dengan kata kunci "${q}".`;
+          document.getElementById('catalogAnimeGrid').innerHTML = '';
+        }
+      } catch (_) {
+        catStatus.textContent = 'Terjadi kesalahan saat mencari anime.';
+      }
+    }
+
+    async function openAnimeDetail(slug) {
+      const modal = document.getElementById('animeModal');
+      const content = document.getElementById('animeModalContent');
+      modal.classList.add('open');
+      content.innerHTML = '<p>Mengambil daftar episode dari Otakudesu...</p>';
+
+      try {
+        const res = await fetch(`/api/anime?type=detail&slug=${encodeURIComponent(slug)}`);
+        const json = await res.json();
+        const d = json.data;
+
+        const epButtons = (d.episodes || []).slice(0, 24).map(ep => `
+          <button class="btn-outline" style="padding:6px 10px;font-size:11.5px;" onclick="playEpisode('${ep.slug}', '${ep.title.replace(/'/g, '')}')">
+            ${ep.title}
+          </button>
+        `).join('');
+
+        content.innerHTML = `
+          <div style="display:flex;gap:18px;flex-wrap:wrap;margin-bottom:16px;">
+            <img src="${d.poster}" style="width:130px;border:1.5px solid #141414;" />
+            <div style="flex:1;min-width:220px;">
+              <h3 style="font-family:'Playfair Display',serif;font-size:22px;margin-bottom:6px;">${d.title}</h3>
+              <p style="font-size:12px;color:#c8102e;font-weight:700;margin-bottom:8px;">Status: ${d.status} • Skor: ${d.score}</p>
+              <p style="font-size:13px;color:#444;max-height:110px;overflow-y:auto;">${d.synopsis}</p>
+            </div>
+          </div>
+          <div id="playerArea" style="margin-bottom:14px;"></div>
+          <div style="font-weight:700;font-size:13px;margin-bottom:8px;">Pilih Episode:</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;max-height:160px;overflow-y:auto;">
+            ${epButtons || '<span style="font-size:13px;color:#666;">Daftar episode belum tersedia.</span>'}
+          </div>
+        `;
+      } catch (err) {
+        content.innerHTML = `<p style="color:#c8102e;">Gagal memuat detail anime: ${err.message}</p>`;
+      }
+    }
+
+    async function playEpisode(epSlug, epTitle) {
+      const playerArea = document.getElementById('playerArea');
+      playerArea.innerHTML = `<p style="font-size:13px;">Memuat stream ${epTitle}...</p>`;
+      try {
+        const res = await fetch(`/api/anime?type=episode&ep=${encodeURIComponent(epSlug)}`);
+        const json = await res.json();
+        if (json.data?.streamUrl) {
+          playerArea.innerHTML = `
+            <div style="font-weight:700;font-size:13px;margin-bottom:6px;">Menonton: ${epTitle}</div>
+            <iframe src="${json.data.streamUrl}" allowfullscreen style="width:100%;height:360px;border:1.5px solid #141414;background:#000;"></iframe>
+          `;
+        } else {
+          playerArea.innerHTML = `<p style="color:#c8102e;font-size:13px;">Link stream tidak tersedia untuk episode ini.</p>`;
+        }
+      } catch (_) {
+        playerArea.innerHTML = `<p style="color:#c8102e;font-size:13px;">Gagal memuat video player.</p>`;
+      }
+    }
+
+    function closeAnimeModal() {
+      document.getElementById('animeModal').classList.remove('open');
+      document.getElementById('animeModalContent').innerHTML = '';
+    }
+
+    // INIT
+    initAuth();
+    updateBookmarkBadge();
+    loadOngoingAnime();
+  </script>
+</body>
+</html>
