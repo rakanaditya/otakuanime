@@ -1,6 +1,8 @@
 {
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/$1" },
+    { "source": "/anime", "destination": "/src/anime.html" },
+    { "source": "/anime/(.*)", "destination": "/src/anime.html" },
     { "source": "/((?!.*\\.).*)", "destination": "/index.html" }
   ]
 }
