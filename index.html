@@ -222,6 +222,10 @@
     let currentUser = null;
     let profileDataCache = null;
     let isJustLoggedIn = false;
+    let showAllRoles = false;
+    let roleCurrentPage = 1;
+    const ROLES_PER_PAGE = 6;
+
     let ongoingCache = [];
     let bookmarks = JSON.parse(localStorage.getItem('rakan_anime_bookmarks') || '[]');
 
@@ -257,6 +261,8 @@
       localStorage.removeItem('rakan_discord_user');
       currentUser = null;
       profileDataCache = null;
+      showAllRoles = false;
+      roleCurrentPage = 1;
       renderAuthUI();
     }
 
@@ -290,7 +296,6 @@
         </div>
       `;
 
-      // Langsung muat profile info dari /api/callback?action=profile_card
       loadProfileDropdownData(currentUser.id);
     }
 
@@ -314,7 +319,78 @@
     });
 
     // =========================================================================
-    // 2. MUAT PROFILE INFO DI BAWAH AVATAR (/api/callback?action=profile_card)
+    // 2. RENDER ROLES SERVER (MODE RINGKAS + VIEW ALL ROLES PER PAGE)
+    // =========================================================================
+    function toggleViewAllRoles(e) {
+      if (e) e.stopPropagation();
+      showAllRoles = !showAllRoles;
+      roleCurrentPage = 1;
+      renderRolesSection();
+    }
+
+    function changeRolePage(delta, e) {
+      if (e) e.stopPropagation();
+      if (!profileDataCache) return;
+      const totalRoles = (profileDataCache.roles || []).length;
+      const totalPages = Math.max(1, Math.ceil(totalRoles / ROLES_PER_PAGE));
+      roleCurrentPage = Math.min(totalPages, Math.max(1, roleCurrentPage + delta));
+      renderRolesSection();
+    }
+
+    function renderRolesSection() {
+      const rolesWrapper = document.getElementById('dcRolesContainer');
+      if (!rolesWrapper || !profileDataCache) return;
+
+      const allRoles = profileDataCache.roles || [];
+      const totalRoles = allRoles.length;
+
+      let visibleRoles = [];
+      let paginationHtml = '';
+
+      if (!showAllRoles) {
+        visibleRoles = allRoles.slice(0, 5);
+      } else {
+        const totalPages = Math.max(1, Math.ceil(totalRoles / ROLES_PER_PAGE));
+        if (roleCurrentPage > totalPages) roleCurrentPage = totalPages;
+        const start = (roleCurrentPage - 1) * ROLES_PER_PAGE;
+        visibleRoles = allRoles.slice(start, start + ROLES_PER_PAGE);
+
+        if (totalPages > 1) {
+          paginationHtml = `
+            <div class="dc-role-pagination">
+              <span>Halaman <strong>${roleCurrentPage}</strong> / ${totalPages} (${totalRoles} roles)</span>
+              <div class="dc-page-btns">
+                <button type="button" class="dc-page-btn" onclick="changeRolePage(-1, event)" ${roleCurrentPage <= 1 ? 'disabled' : ''}>‹ Prev</button>
+                <button type="button" class="dc-page-btn" onclick="changeRolePage(1, event)" ${roleCurrentPage >= totalPages ? 'disabled' : ''}>Next ›</button>
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      const pillsHtml = visibleRoles.map(r => `
+        <span class="dc-role-pill" title="${r.name}">
+          <span class="dc-role-dot" style="background:${r.color};"></span>
+          ${r.name}
+        </span>
+      `).join('');
+
+      const viewAllLabel = showAllRoles
+        ? 'Ringkas roles'
+        : `View all roles (${totalRoles})`;
+
+      rolesWrapper.innerHTML = `
+        <div class="dc-roles-header">
+          <span class="dc-roles-label">Server Roles (${totalRoles})</span>
+          ${totalRoles > 5 ? `<button type="button" class="dc-view-all-btn" onclick="toggleViewAllRoles(event)">${viewAllLabel}</button>` : ''}
+        </div>
+        <div class="dc-roles">${pillsHtml}</div>
+        ${paginationHtml}
+      `;
+    }
+
+    // =========================================================================
+    // 3. MUAT PROFILE INFO DI BAWAH AVATAR (/api/callback?action=profile_card)
     // =========================================================================
     async function loadProfileDropdownData(userId) {
       const box = document.getElementById('profileDropdownContent');
@@ -329,13 +405,6 @@
         const p = profileDataCache;
         const voiceHours = Math.floor((p.stats.voiceSeconds || 0) / 3600);
 
-        const rolesHtml = (p.roles || []).slice(0, 5).map(r => `
-          <span class="dc-role-pill">
-            <span class="dc-role-dot" style="background:${r.color};"></span>
-            ${r.name}
-          </span>
-        `).join('');
-
         box.style.padding = '0';
         box.style.textAlign = 'left';
         box.innerHTML = `
@@ -345,7 +414,7 @@
             <div class="dc-name">${p.displayName}</div>
             <div class="dc-username">@${p.username}</div>
 
-            <div class="dc-roles">${rolesHtml}</div>
+            <div id="dcRolesContainer"></div>
 
             <div class="dc-stats-grid">
               <div class="dc-stat-item">
@@ -371,6 +440,8 @@
             </div>
           </div>
         `;
+
+        renderRolesSection();
       } catch (err) {
         const fallbackAvatar = currentUser.avatar
           ? `https://cdn.discordapp.com/avatars/${currentUser.id}/${currentUser.avatar}.png?size=128`
@@ -392,7 +463,7 @@
     }
 
     // =========================================================================
-    // 3. TAB NAVIGATION & BOOKMARK SYSTEM
+    // 4. TAB NAVIGATION & BOOKMARK SYSTEM
     // =========================================================================
     function switchTab(tabName) {
       document.querySelectorAll('.tab-view').forEach(el => el.classList.remove('active'));
@@ -432,7 +503,7 @@
     }
 
     // =========================================================================
-    // 4. FREE API OTAKUDESU INTEGRATION (/api/anime)
+    // 5. FREE API OTAKUDESU INTEGRATION (/api/anime)
     // =========================================================================
     function renderAnimeCards(list, targetElementId) {
       const grid = document.getElementById(targetElementId);
