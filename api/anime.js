@@ -2,7 +2,7 @@
 const OTAKU_SOURCES = [
   'https://wajik-anime-api.vercel.app/otakudesu',
   'https://otakudesu-unofficial-api.vercel.app/v1',
-  'https://api.consumet.org/anime/gogoanime'
+  'https://api.consumet.org/anime/gogoanime',
   'https://otakudesu-unofficial-api.vercel.app/v1'
 ];
 
