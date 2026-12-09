@@ -7,27 +7,27 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@500;700&family=Playfair+Display:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/indexhtml.css" />
+  <link rel="stylesheet" href="/css/indexhtml.css" />
 </head>
 <body>
 
   <!-- NAVBAR -->
   <header>
     <div class="nav-container">
-      <div class="brand" onclick="switchTab('home')">
+      <a class="brand" href="/">
         <div class="brand-seal">蘭</div>
         <span class="brand-name">Rakan Aditya</span>
-      </div>
+      </a>
 
       <nav class="nav-links">
         <button class="nav-item active" data-tab="home" onclick="switchTab('home')">
           <span class="jp">ホーム</span>
           <span class="en">Home</span>
         </button>
-        <button class="nav-item" data-tab="anime" onclick="switchTab('anime')">
+        <a class="nav-item" href="/anime" style="text-decoration:none;">
           <span class="jp">アニメ</span>
           <span class="en">Anime</span>
-        </button>
+        </a>
         <button class="nav-item" data-tab="bookmark" onclick="switchTab('bookmark')">
           <span class="jp">しおり</span>
           <span class="en">Bookmark</span>
@@ -59,7 +59,7 @@
             Kreator digital dari Jawa Barat, Indonesia. Saya merancang desain dan website yang tenang, rapi, dan penuh detail, dengan jiwa estetika Jepang.
           </p>
           <div class="hero-actions">
-            <button class="btn-primary" onclick="switchTab('anime')">Jelajahi Anime</button>
+            <a href="/anime" class="btn-primary" style="text-decoration:none;display:inline-block;">Jelajahi Anime</a>
             <button class="btn-outline" onclick="switchTab('about')">Kenali saya</button>
           </div>
         </div>
@@ -105,36 +105,17 @@
         </div>
 
         <div id="homeAnimeStatus" style="color: var(--ink-muted); font-size: 14px; margin-bottom: 16px;">
-          Memuat daftar anime terbaru dari Otakudesu...
+          Memuat daftar anime terbaru...
         </div>
         <div class="anime-grid" id="homeAnimeGrid"></div>
 
         <div class="center-action">
-          <button class="btn-outline" onclick="switchTab('anime')">Lihat semua anime →</button>
+          <a href="/anime" class="btn-outline" style="text-decoration:none;display:inline-block;">Lihat semua anime →</a>
         </div>
       </section>
     </div>
 
-    <!-- ================= TAB 2: ANIME CATALOG ================= -->
-    <div id="tab-anime" class="tab-view">
-      <section class="section">
-        <div class="section-header">
-          <span class="jp-badge">アニメ一覧</span>
-          <h2 class="section-title">Katalog Otakuanime (Sub Indo)</h2>
-        </div>
-
-        <form class="anime-toolbar" onsubmit="handleSearchAnime(event)">
-          <input type="text" id="searchAnimeInput" class="search-input" placeholder="Cari judul anime (contoh: One Piece, Solo Leveling, Naruto)..." />
-          <button type="submit" class="btn-primary">Cari Anime</button>
-          <button type="button" class="btn-outline" onclick="loadOngoingAnime()">Reset Ongoing</button>
-        </form>
-
-        <div id="catalogStatus" style="color: var(--ink-muted); font-size: 14px; margin-bottom: 16px;"></div>
-        <div class="anime-grid" id="catalogAnimeGrid"></div>
-      </section>
-    </div>
-
-    <!-- ================= TAB 3: BOOKMARK ================= -->
+    <!-- ================= TAB 2: BOOKMARK ================= -->
     <div id="tab-bookmark" class="tab-view">
       <section class="section">
         <div class="section-header">
@@ -148,7 +129,7 @@
       </section>
     </div>
 
-    <!-- ================= TAB 4: FAQ ================= -->
+    <!-- ================= TAB 3: FAQ ================= -->
     <div id="tab-faq" class="tab-view">
       <section class="section">
         <div class="section-header">
@@ -164,7 +145,7 @@
           <div class="jp-card">
             <div class="jp-card-kicker">Q2 ・ SUMBER ANIME</div>
             <h3>Dari mana data anime berasal?</h3>
-            <p>Data jadwal tayang, episode, dan streaming diambil secara real-time melalui proxy API Otakudesu.</p>
+            <p>Data jadwal tayang, episode, dan sinopsis diambil secara real-time melalui proxy API Otakudesu dengan fallback otomatis.</p>
           </div>
           <div class="jp-card">
             <div class="jp-card-kicker">Q3 ・ BOOKMARK</div>
@@ -175,7 +156,7 @@
       </section>
     </div>
 
-    <!-- ================= TAB 5: ABOUT ================= -->
+    <!-- ================= TAB 4: ABOUT ================= -->
     <div id="tab-about" class="tab-view">
       <section class="section">
         <div class="section-header">
@@ -189,7 +170,7 @@
             Halo! Saya Rakan Aditya, kreator digital dan pengembang web yang memadukan estetika tipografi Jepang dengan teknologi web modern.
           </p>
           <p>
-            Website ini menggabungkan portofolio personal, katalog streaming anime subtitle Indonesia, serta portal komunitas Discord Aditya RB Community.
+            Website ini menggabungkan portofolio personal, katalog anime subtitle Indonesia, serta portal komunitas Discord Aditya RB Community.
           </p>
         </div>
       </section>
@@ -204,7 +185,7 @@
     </div>
   </footer>
 
-  <!-- MODAL STREAMING ANIME -->
+  <!-- MODAL DETAIL ANIME (TOTAL EPS + SINOPSIS + STREAMING) -->
   <div class="modal-backdrop" id="animeModal" onclick="if(event.target===this) closeAnimeModal()">
     <div class="modal-box light">
       <button class="modal-close" onclick="closeAnimeModal()">✕</button>
@@ -213,9 +194,6 @@
   </div>
 
   <script>
-    // =========================================================================
-    // 1. KONFIGURASI DISCORD OAUTH2 (SESUAI api/callback.js)
-    // =========================================================================
     const DISCORD_CLIENT_ID = '1380868700688613416';
     const REDIRECT_URI = `${window.location.origin}/api/callback`;
 
@@ -248,7 +226,6 @@
           try { currentUser = JSON.parse(saved); } catch (_) {}
         }
       }
-
       renderAuthUI();
     }
 
@@ -309,7 +286,6 @@
       }
     }
 
-    // Tutup panel profile info saat klik di luar area authContainer
     document.addEventListener('click', (e) => {
       const authBox = document.getElementById('authContainer');
       const dropdown = document.getElementById('profileDropdown');
@@ -318,9 +294,6 @@
       }
     });
 
-    // =========================================================================
-    // 2. RENDER ROLES SERVER (MODE RINGKAS + VIEW ALL ROLES PER PAGE)
-    // =========================================================================
     function toggleViewAllRoles(e) {
       if (e) e.stopPropagation();
       showAllRoles = !showAllRoles;
@@ -375,9 +348,7 @@
         </span>
       `).join('');
 
-      const viewAllLabel = showAllRoles
-        ? 'Ringkas roles'
-        : `View all roles (${totalRoles})`;
+      const viewAllLabel = showAllRoles ? 'Ringkas roles' : `View all roles (${totalRoles})`;
 
       rolesWrapper.innerHTML = `
         <div class="dc-roles-header">
@@ -389,9 +360,6 @@
       `;
     }
 
-    // =========================================================================
-    // 3. MUAT PROFILE INFO DI BAWAH AVATAR (/api/callback?action=profile_card)
-    // =========================================================================
     async function loadProfileDropdownData(userId) {
       const box = document.getElementById('profileDropdownContent');
       if (!box) return;
@@ -462,14 +430,12 @@
       }
     }
 
-    // =========================================================================
-    // 4. TAB NAVIGATION & BOOKMARK SYSTEM
-    // =========================================================================
     function switchTab(tabName) {
       document.querySelectorAll('.tab-view').forEach(el => el.classList.remove('active'));
       document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
 
-      document.getElementById(`tab-${tabName}`).classList.add('active');
+      const targetEl = document.getElementById(`tab-${tabName}`);
+      if (targetEl) targetEl.classList.add('active');
       const activeBtn = document.querySelector(`.nav-item[data-tab="${tabName}"]`);
       if (activeBtn) activeBtn.classList.add('active');
 
@@ -492,7 +458,6 @@
       localStorage.setItem('rakan_anime_bookmarks', JSON.stringify(bookmarks));
       updateBookmarkBadge();
       renderAnimeCards(ongoingCache.slice(0, 4), 'homeAnimeGrid');
-      renderAnimeCards(ongoingCache, 'catalogAnimeGrid');
       renderBookmarks();
     }
 
@@ -502,9 +467,6 @@
       renderAnimeCards(bookmarks, 'bookmarkAnimeGrid');
     }
 
-    // =========================================================================
-    // 5. FREE API OTAKUDESU INTEGRATION (/api/anime)
-    // =========================================================================
     function renderAnimeCards(list, targetElementId) {
       const grid = document.getElementById(targetElementId);
       if (!grid) return;
@@ -512,12 +474,13 @@
       grid.innerHTML = list.map(anime => {
         const isSaved = bookmarks.some(b => b.slug === anime.slug);
         const encoded = encodeURIComponent(JSON.stringify(anime));
+        const safeTitle = anime.title.replace(/'/g, "\\'");
         return `
           <div class="anime-card">
-            <div class="anime-poster-wrap">
+            <div class="anime-poster-wrap" style="cursor:pointer;" onclick="openAnimeDetail('${anime.slug}', '${safeTitle}')">
               <img src="${anime.poster || 'https://placehold.co/300x400?text=Anime'}" alt="${anime.title}" loading="lazy" />
               <span class="anime-ep-tag">${anime.episode}</span>
-              <button class="anime-bm-btn ${isSaved ? 'saved' : ''}" onclick="toggleBookmark('${encoded}')" title="Simpan Bookmark">
+              <button class="anime-bm-btn ${isSaved ? 'saved' : ''}" onclick="event.stopPropagation(); toggleBookmark('${encoded}')" title="Simpan Bookmark">
                 ${isSaved ? '★' : '☆'}
               </button>
             </div>
@@ -526,8 +489,8 @@
                 <div class="anime-title">${anime.title}</div>
                 <div class="anime-meta">${anime.releaseDay} • ⭐ ${anime.score}</div>
               </div>
-              <button class="btn-outline" style="width:100%;padding:8px;font-size:12px;" onclick="openAnimeDetail('${anime.slug}')">
-                Tonton Sekarang
+              <button class="btn-outline" style="width:100%;padding:8px;font-size:12px;" onclick="openAnimeDetail('${anime.slug}', '${safeTitle}')">
+                Lihat Detail & Sinopsis
               </button>
             </div>
           </div>
@@ -537,9 +500,7 @@
 
     async function loadOngoingAnime() {
       const homeStatus = document.getElementById('homeAnimeStatus');
-      const catStatus = document.getElementById('catalogStatus');
       homeStatus.textContent = 'Memuat jadwal anime terbaru...';
-      catStatus.textContent = 'Memuat katalog anime...';
 
       try {
         const res = await fetch('/api/anime?type=ongoing');
@@ -548,50 +509,24 @@
         if (json.success && Array.isArray(json.data) && json.data.length > 0) {
           ongoingCache = json.data;
           homeStatus.style.display = 'none';
-          catStatus.textContent = `Menampilkan ${ongoingCache.length} anime sedang tayang:`;
           renderAnimeCards(ongoingCache.slice(0, 4), 'homeAnimeGrid');
-          renderAnimeCards(ongoingCache, 'catalogAnimeGrid');
         } else {
           throw new Error('Data anime kosong');
         }
       } catch (err) {
         homeStatus.style.display = 'block';
         homeStatus.textContent = 'Gagal memuat data anime. Buka menu Anime untuk mencoba lagi.';
-        catStatus.textContent = 'Gagal terhubung ke server Otakudesu. Silakan coba beberapa saat lagi.';
       }
     }
 
-    async function handleSearchAnime(e) {
-      e.preventDefault();
-      const q = document.getElementById('searchAnimeInput').value.trim();
-      if (!q) return loadOngoingAnime();
-
-      const catStatus = document.getElementById('catalogStatus');
-      catStatus.textContent = `Mencari "${q}"...`;
-
-      try {
-        const res = await fetch(`/api/anime?type=search&q=${encodeURIComponent(q)}`);
-        const json = await res.json();
-        if (json.success && json.data.length > 0) {
-          catStatus.textContent = `Hasil pencarian untuk "${q}" (${json.data.length} ditemukan):`;
-          renderAnimeCards(json.data, 'catalogAnimeGrid');
-        } else {
-          catStatus.textContent = `Tidak ditemukan anime dengan kata kunci "${q}".`;
-          document.getElementById('catalogAnimeGrid').innerHTML = '';
-        }
-      } catch (_) {
-        catStatus.textContent = 'Terjadi kesalahan saat mencari anime.';
-      }
-    }
-
-    async function openAnimeDetail(slug) {
+    async function openAnimeDetail(slug, title = '') {
       const modal = document.getElementById('animeModal');
       const content = document.getElementById('animeModalContent');
       modal.classList.add('open');
-      content.innerHTML = '<p>Mengambil daftar episode dari Otakudesu...</p>';
+      content.innerHTML = '<p>Mengambil total episode & sinopsis anime...</p>';
 
       try {
-        const res = await fetch(`/api/anime?type=detail&slug=${encodeURIComponent(slug)}`);
+        const res = await fetch(`/api/anime?type=detail&slug=${encodeURIComponent(slug)}&title=${encodeURIComponent(title)}`);
         const json = await res.json();
         const d = json.data;
 
@@ -603,18 +538,20 @@
 
         content.innerHTML = `
           <div style="display:flex;gap:18px;flex-wrap:wrap;margin-bottom:16px;">
-            <img src="${d.poster}" style="width:130px;border:1.5px solid #141414;" />
+            <img src="${d.poster}" style="width:140px;border:1.5px solid #141414;object-fit:cover;" />
             <div style="flex:1;min-width:220px;">
               <h3 style="font-family:'Playfair Display',serif;font-size:22px;margin-bottom:6px;">${d.title}</h3>
-              <p style="font-size:12px;color:#c8102e;font-weight:700;margin-bottom:8px;">Status: ${d.status} • Skor: ${d.score}</p>
-              <p style="font-size:13px;color:#444;max-height:110px;overflow-y:auto;">${d.synopsis}</p>
+              <p style="font-size:12px;color:#c8102e;font-weight:700;margin-bottom:8px;">
+                Total Eps: ${d.totalEpisodes} • Status: ${d.status} • Skor: ${d.score}
+              </p>
+              <p style="font-size:13px;color:#333;max-height:140px;overflow-y:auto;line-height:1.6;">${d.synopsis}</p>
             </div>
           </div>
           <div id="playerArea" style="margin-bottom:14px;"></div>
-          <div style="font-weight:700;font-size:13px;margin-bottom:8px;">Pilih Episode:</div>
-          <div style="display:flex;flex-wrap:wrap;gap:6px;max-height:160px;overflow-y:auto;">
-            ${epButtons || '<span style="font-size:13px;color:#666;">Daftar episode belum tersedia.</span>'}
-          </div>
+          ${epButtons ? `
+            <div style="font-weight:700;font-size:13px;margin-bottom:8px;">Pilih Episode:</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;max-height:150px;overflow-y:auto;">${epButtons}</div>
+          ` : ''}
         `;
       } catch (err) {
         content.innerHTML = `<p style="color:#c8102e;">Gagal memuat detail anime: ${err.message}</p>`;
@@ -645,7 +582,6 @@
       document.getElementById('animeModalContent').innerHTML = '';
     }
 
-    // INIT
     initAuth();
     updateBookmarkBadge();
     loadOngoingAnime();
